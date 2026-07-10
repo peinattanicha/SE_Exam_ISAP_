@@ -6,15 +6,18 @@ import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import CalendarDashboardPage from './pages/CalendarDashboardPage';
+import RoomBookingPage from './pages/RoomBookingPage';
 import RoomStatusDashboardPage from './pages/RoomStatusDashboardPage';
 import MyBookingsPage from './pages/MyBookingsPage';
 import RoomManagementPage from './pages/RoomManagementPage';
 
 function App() {
   return (
-    <>
+    // layout หลัก: sidebar อยู่ซ้าย เนื้อหาแต่ละหน้าอยู่ขวา (ดู .app-layout ใน index.css)
+    <div className="app-layout">
       <Navbar />
-      <Routes>
+      <div className="app-content">
+        <Routes>
         {/* ----- public routes: เข้าได้โดยไม่ต้อง login ----- */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
@@ -25,6 +28,14 @@ function App() {
           element={
             <ProtectedRoute>
               <CalendarDashboardPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/booking"
+          element={
+            <ProtectedRoute>
+              <RoomBookingPage />
             </ProtectedRoute>
           }
         />
@@ -58,8 +69,9 @@ function App() {
         {/* เข้าหน้าแรก → พาไปหน้า calendar (ถ้ายังไม่ login ProtectedRoute จะเด้งไป /login เอง) */}
         <Route path="/" element={<Navigate to="/calendar" replace />} />
         <Route path="*" element={<p>404 — ไม่พบหน้านี้</p>} />
-      </Routes>
-    </>
+        </Routes>
+      </div>
+    </div>
   );
 }
 

@@ -1,6 +1,7 @@
-// Navbar.jsx — แถบเมนูบนสุด: แสดงลิงก์ตามสถานะ login และ role
-// (เมนู "จัดการห้อง" โผล่เฉพาะ admin)
-import { Link, useNavigate } from 'react-router-dom';
+// Navbar.jsx — เมนูหลักของแอป รูปแบบ sidebar แถบมืดฝั่งซ้าย
+// ใช้ NavLink แทน Link เพราะ NavLink จะเติม class "active" ให้เมนูของหน้าที่เปิดอยู่
+// อัตโนมัติ → เอาไปทำไฮไลต์สีฟ้าใน CSS ได้ (.sidebar-menu a.active)
+import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 function Navbar() {
@@ -13,28 +14,40 @@ function Navbar() {
   }
 
   return (
-    <nav style={{ display: 'flex', gap: '1rem', padding: '1rem', borderBottom: '1px solid #ccc' }}>
-      <strong>ระบบจองห้องประชุม</strong>
+    <aside className="sidebar">
+      {/* ชื่อระบบ บนสุดของแถบ */}
+      <div className="sidebar-brand">ระบบจองห้องประชุม</div>
 
-      {isLoggedIn ? (
-        <>
-          <Link to="/calendar">ปฏิทินการจอง</Link>
-          <Link to="/status">สถานะห้อง</Link>
-          <Link to="/my-bookings">การจองของฉัน</Link>
-          {/* เมนูสำหรับ admin เท่านั้น */}
-          {isAdmin && <Link to="/admin/rooms">จัดการห้อง (Admin)</Link>}
-          <span style={{ marginLeft: 'auto' }}>
-            {user?.name} ({user?.role})
-          </span>
+      {/* เมนูหลัก — แสดงตามสถานะ login และ role */}
+      <nav className="sidebar-menu">
+        {isLoggedIn ? (
+          <>
+            <NavLink to="/calendar">Calendar Dashboard</NavLink>
+            <NavLink to="/status">Real-time Room Status</NavLink>
+            <NavLink to="/booking">Room Booking</NavLink>
+            <NavLink to="/my-bookings">My Bookings</NavLink>
+            {/* เมนูสำหรับ admin เท่านั้น */}
+            {isAdmin && <NavLink to="/admin/rooms">จัดการห้อง (Admin)</NavLink>}
+          </>
+        ) : (
+          <>
+            <NavLink to="/login">เข้าสู่ระบบ</NavLink>
+            <NavLink to="/register">สมัครสมาชิก</NavLink>
+          </>
+        )}
+      </nav>
+
+      {/* ส่วนล่างสุด: ข้อมูลผู้ใช้ + ปุ่มออกจากระบบ (โผล่เฉพาะตอน login แล้ว) */}
+      {isLoggedIn && (
+        <div className="sidebar-footer">
+          <p className="sidebar-user">
+            {user?.name}
+            <small>{user?.role}</small>
+          </p>
           <button type="button" onClick={handleLogout}>ออกจากระบบ</button>
-        </>
-      ) : (
-        <>
-          <Link to="/login" style={{ marginLeft: 'auto' }}>เข้าสู่ระบบ</Link>
-          <Link to="/register">สมัครสมาชิก</Link>
-        </>
+        </div>
       )}
-    </nav>
+    </aside>
   );
 }
 
