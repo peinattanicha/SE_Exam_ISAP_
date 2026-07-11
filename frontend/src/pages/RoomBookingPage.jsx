@@ -1,5 +1,5 @@
-// RoomBookingPage.jsx — หน้าจองห้องประชุม
-// flow: เลือกห้อง → กรอกหัวข้อประชุม → เลือกวัน เวลาเริ่ม เวลาจบ → กดจอง
+// RoomBookingPage.jsx — หน้าจองห้องประชุม (ฟอร์มเต็มความกว้าง ฟิลด์เรียงหลายคอลัมน์)
+// flow: เลือกขนาด/ห้อง → กรอกหัวข้อ → เลือกวัน เวลาเริ่ม เวลาจบ → กดจอง
 // backend เป็นคนเช็คเวลาทับซ้อน — ถ้าชนกับการจองเดิมจะตอบ 409 พร้อมข้อความ error
 import { useEffect, useState } from 'react';
 import { getRooms } from '../api/roomApi';
@@ -54,14 +54,14 @@ function RoomBookingPage() {
   }
 
   return (
-    <main className="auth-page">
-      <div className="auth-card">
-        <div className="auth-header">
-          <h1>จองห้องประชุม</h1>
-          <p>เลือกห้อง วัน และช่วงเวลาที่ต้องการ</p>
-        </div>
+    <main className="calendar-page">
+      <div className="calendar-header">
+        <h1>Room Booking</h1>
+      </div>
 
-        <form className="auth-form" onSubmit={handleSubmit}>
+      {/* ฟอร์มเต็มความกว้าง — ฟิลด์เรียงเป็น grid หลายคอลัมน์ (จอแคบจะตกบรรทัดเอง) */}
+      <form className="booking-form" onSubmit={handleSubmit}>
+        <div className="booking-grid">
           {/* เลือกขนาดห้องก่อน → dropdown ห้องด้านล่างจะกรองเฉพาะขนาดนั้น */}
           <div className="form-field">
             <label htmlFor="roomType">ขนาดห้อง</label>
@@ -72,7 +72,6 @@ function RoomBookingPage() {
                 setRoomType(e.target.value);
                 setRoomId(''); // เปลี่ยนขนาดแล้วล้างห้องที่เคยเลือก กันเลือกห้องผิดขนาดค้างไว้
               }}
-              style={{ width: '100%', padding: '10px 12px', fontSize: '14px', borderRadius: '8px', border: '1px solid #cfd4da' }}
             >
               <option value="">ทุกขนาด</option>
               <option value="small">เล็ก (small)</option>
@@ -82,13 +81,12 @@ function RoomBookingPage() {
           </div>
 
           <div className="form-field">
-            <label htmlFor="room">ห้องประชุม</label>
+            <label htmlFor="room">ห้องประชุม <span className="req">*</span></label>
             <select
               id="room"
               value={roomId}
               onChange={(e) => setRoomId(e.target.value)}
               required
-              style={{ width: '100%', padding: '10px 12px', fontSize: '14px', borderRadius: '8px', border: '1px solid #cfd4da' }}
             >
               <option value="">— เลือกห้อง —</option>
               {/* กรองตามขนาดที่เลือก ('' = แสดงทุกห้อง) */}
@@ -103,11 +101,11 @@ function RoomBookingPage() {
           </div>
 
           <div className="form-field">
-            <label htmlFor="title">หัวข้อการประชุม</label>
+            <label htmlFor="title">หัวข้อการประชุม <span className="req">*</span></label>
             <input
               id="title"
               type="text"
-              placeholder="เช่น ประชุมโปรเจกต์กลุ่ม 3"
+              placeholder=""
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               required
@@ -115,7 +113,7 @@ function RoomBookingPage() {
           </div>
 
           <div className="form-field">
-            <label htmlFor="date">วันที่</label>
+            <label htmlFor="date">วันที่ <span className="req">*</span></label>
             <input
               id="date"
               type="date"
@@ -125,36 +123,41 @@ function RoomBookingPage() {
             />
           </div>
 
-          <div className="form-field">
-            <label htmlFor="start">เวลาเริ่ม</label>
-            <input
-              id="start"
-              type="time"
-              value={startTime}
-              onChange={(e) => setStartTime(e.target.value)}
-              required
-            />
+          {/* จับคู่ เวลาเริ่ม-เวลาสิ้นสุด ให้อยู่ติดกันเสมอในช่องเดียวกันของ grid */}
+          <div className="time-pair">
+            <div className="form-field">
+              <label htmlFor="start">เวลาเริ่ม <span className="req">*</span></label>
+              <input
+                id="start"
+                type="time"
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="end">เวลาสิ้นสุด <span className="req">*</span></label>
+              <input
+                id="end"
+                type="time"
+                value={endTime}
+                onChange={(e) => setEndTime(e.target.value)}
+                required
+              />
+            </div>
           </div>
+        </div>
 
-          <div className="form-field">
-            <label htmlFor="end">เวลาสิ้นสุด</label>
-            <input
-              id="end"
-              type="time"
-              value={endTime}
-              onChange={(e) => setEndTime(e.target.value)}
-              required
-            />
-          </div>
+        {error && <p className="auth-error">{error}</p>}
+        {success && <p className="auth-success">{success}</p>}
 
-          {error && <p className="auth-error">{error}</p>}
-          {success && <p className="auth-success">{success}</p>}
-
-          <button type="submit" className="auth-submit" disabled={loading}>
+        <div className="booking-actions">
+          <button type="submit" className="auth-submit room-submit" disabled={loading}>
             {loading ? 'กำลังจอง...' : 'จองห้อง'}
           </button>
-        </form>
-      </div>
+        </div>
+      </form>
     </main>
   );
 }

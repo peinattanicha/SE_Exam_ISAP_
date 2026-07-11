@@ -1,43 +1,73 @@
-// RoomStatusDashboardPage.jsx — หน้าสถานะห้องแบบ real-time (placeholder)
-//
-// เป้าหมายของหน้านี้ (implement ในขั้นถัดไป):
-//   - แสดงการ์ดของทุกห้อง: ชื่อห้อง + ประเภท (เล็ก/กลาง/ใหญ่) + สถานะ (ว่าง/ไม่ว่าง)
-//   - ถ้าห้องไม่ว่าง แสดงหัวข้อการประชุมและเวลาที่จะว่าง
-//   - refresh ข้อมูลอัตโนมัติทุก 30 วินาที (polling — ดู setInterval ด้านล่าง)
-//
-// ข้อมูลที่ต้องใช้: getRoomStatus() → [{ room, is_occupied, current_booking }]
+// RoomStatusDashboardPage.jsx — สถานะห้องประชุมแบบ real-time (ตารางรายห้อง)
+// แถวเขียวอ่อน = ห้องว่าง / แถวเทาเข้ม = กำลังใช้งาน (พร้อมบอกว่าใครใช้ ถึงกี่โมง)
+// ข้อมูลจาก GET /api/rooms/status และ refresh อัตโนมัติทุก 30 วินาที (polling)
 import { useEffect, useState } from 'react';
 import { getRoomStatus } from '../api/roomApi';
 
-// ช่วงเวลา polling (มิลลิวินาที) — ปรับได้ตามความเหมาะสม
+// ช่วงเวลา refresh อัตโนมัติ (มิลลิวินาที)
 const REFRESH_INTERVAL_MS = 30000;
+
+const TYPE_LABELS = { small: 'เล็ก', medium: 'กลาง', large: 'ใหญ่' };
 
 function RoomStatusDashboardPage() {
   const [statuses, setStatuses] = useState([]);
 
   useEffect(() => {
-    // โหลดครั้งแรกทันที แล้วตั้ง interval ให้โหลดซ้ำเรื่อยๆ
     function loadStatus() {
       getRoomStatus().then(setStatuses).catch(console.error);
     }
     loadStatus();
     const timer = setInterval(loadStatus, REFRESH_INTERVAL_MS);
-
-    // cleanup: หยุด interval เมื่อออกจากหน้านี้ (กัน memory leak)
-    return () => clearInterval(timer);
+    return () => clearInterval(timer); // หยุด polling เมื่อออกจากหน้า
   }, []);
 
+  function formatTime(iso) {
+    return new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+  }
+
   return (
-    <main style={{ padding: '1rem' }}>
-      <h1>สถานะห้องปัจจุบัน (Real-time Status)</h1>
-      <ul>
-        {/* placeholder: list ง่ายๆ ก่อน — ขั้นถัดไปเปลี่ยนเป็นการ์ดสีเขียว(ว่าง)/แดง(ไม่ว่าง) */}
-        {statuses.map((s) => (
-          <li key={s.room.id}>
-            {s.room.name} ({s.room.type}) — {s.is_occupied ? 'ไม่ว่าง' : 'ว่าง'}
-          </li>
-        ))}
-      </ul>
+    <main className="calendar-page">
+      <div className="calendar-header">
+        <h1>Real-time Room Status</h1>
+      </div>
+
+      <table className="calendar-table status-table">
+        <thead>
+          <tr>
+            <th style={{ width: '60px' }}>ลำดับ</th>
+            <th>ชื่อห้อง</th>
+            <th style={{ width: '130px' }}>ขนาดห้อง</th>
+            <th style={{ width: '120px' }}>สถานะ</th>
+            <th>การประชุมปัจจุบัน</th>
+            <th style={{ width: '160px' }}>ใช้งานถึงเวลา</th>
+          </tr>
+        </thead>
+        <tbody>
+          {statuses.map((s, index) => (
+            <tr key={s.room.id} className={s.is_occupied ? 'row-busy' : 'row-free'}>
+              <td>{index + 1}</td>
+              <td style={{ textAlign: 'left' }}>{s.room.name}</td>
+              <td>
+                <span className={`day-chip chip-${s.room.type}`}>
+                  {TYPE_LABELS[s.room.type] || s.room.type} ({s.room.type})
+                </span>
+              </td>
+              <td>
+                <strong>{s.is_occupied ? 'กำลังใช้งาน' : 'ว่าง'}</strong>
+              </td>
+              {/* ห้องไม่ว่าง → บอกว่าประชุมอะไรอยู่ และจะว่างเมื่อไหร่ */}
+              <td style={{ textAlign: 'left' }}>
+                {s.is_occupied ? s.current_booking?.title : '-'}
+              </td>
+              <td>{s.is_occupied ? formatTime(s.current_booking?.end_time) : '-'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      {statuses.length === 0 && (
+        <p className="calendar-empty">ยังไม่มีห้องในระบบ — ให้ admin เพิ่มห้องที่เมนู Room Management ก่อน</p>
+      )}
     </main>
   );
 }

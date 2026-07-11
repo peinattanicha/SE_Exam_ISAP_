@@ -532,6 +532,93 @@ a {
   padding: 8px;
 }
 
+/* ===== หน้า Real-time Room Status (ตารางรายห้อง) ===== */
+
+/* เวลาที่อัปเดตล่าสุด มุมขวาของหัวหน้า */
+.status-updated {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+/* ตารางสถานะ: แถวสูงขึ้นเล็กน้อยให้อ่านง่าย */
+.status-table td {
+  padding: 12px 8px;
+}
+
+/* ห้องว่าง = แถวสีขาว */
+.status-table .row-free {
+  background: #fff;
+}
+
+.status-table .row-free strong {
+  color: #1a7f37;
+}
+
+/* ห้องกำลังใช้งาน = แถวเทาเข้ม ตัวหนังสือขาว */
+.status-table .row-busy {
+  background: #4b5563;
+  color: #fff;
+}
+
+.status-table .row-busy strong {
+  color: #fca5a5; /* คำว่า "กำลังใช้งาน" แดงอ่อน เด่นบนพื้นเข้ม */
+}
+
+/* ===== หน้า Room Booking (ฟอร์มเต็มความกว้าง) ===== */
+
+/* การ์ดขาวครอบฟอร์มทั้งหมด */
+.booking-form {
+  background: #fff;
+  border: 1px solid #e2e5e9;
+  border-radius: 12px;
+  padding: 20px;
+  display: grid;
+  gap: 14px;
+}
+
+/* ฟิลด์เรียง 3 คอลัมน์ต่อแถวเสมอ:
+   แถว 1 = ขนาดห้อง / ห้องประชุม / หัวข้อ
+   แถว 2 = วันที่ / เวลาเริ่ม+สิ้นสุด */
+.booking-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px 20px;
+}
+
+/* คู่เวลาให้กินพื้นที่ 2 คอลัมน์ของแถวที่สอง */
+.booking-grid .time-pair {
+  grid-column: span 2;
+}
+
+/* select ในฟอร์มนี้หน้าตาเดียวกับ input (เดิมใช้ inline style) */
+.booking-grid select {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 14px;
+  padding: 10px 12px;
+  border: 1px solid #cfd4da;
+  border-radius: 8px;
+  background: #fff;
+}
+
+/* คู่ เวลาเริ่ม-เวลาสิ้นสุด: อยู่เคียงกันเสมอ ไม่ว่าจอจะกว้างแค่ไหน */
+.time-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 20px;
+}
+
+/* ดอกจันแดงบอกฟิลด์บังคับ แบบระบบตัวอย่าง */
+.req {
+  color: #e24b4a;
+}
+
+/* แถวปุ่ม — ชิดขวา */
+.booking-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
 /* ===== หน้า Room Management (admin) ===== */
 
 /* การ์ดฟอร์ม เพิ่ม/แก้ไข ห้อง */
