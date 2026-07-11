@@ -15,6 +15,11 @@ type BookingRepository struct {
 	db *gorm.DB
 }
 
+// หมายเหตุสำคัญเรื่อง timezone:
+// SQLite เก็บ time.Time เป็นข้อความและเปรียบเทียบแบบเรียงตัวอักษร
+// ถ้าเวลาสองฝั่งอยู่คนละ timezone (เช่น +07:00 กับ UTC) ผลเปรียบเทียบจะผิดทันที
+// กติกาของ repo นี้: แปลงเวลาทุกตัวเป็น UTC ก่อนใช้ใน query เสมอ (ทั้งตอนเขียนและตอนอ่าน)
+
 // NewBookingRepository สร้าง BookingRepository
 func NewBookingRepository(db *gorm.DB) *BookingRepository {
 	return &BookingRepository{db: db}
@@ -27,8 +32,8 @@ func (r *BookingRepository) FindAll(from, to time.Time) ([]models.Booking, error
 	query := r.db.Preload("Room").Preload("User")
 
 	if !from.IsZero() && !to.IsZero() {
-		// เอา booking ที่ "คาบเกี่ยว" กับช่วง [from, to)
-		query = query.Where("start_time < ? AND end_time > ?", to, from)
+		// เอา booking ที่ "คาบเกี่ยว" กับช่วง [from, to) — แปลงเป็น UTC ก่อนเทียบ
+		query = query.Where("start_time < ? AND end_time > ?", to.UTC(), from.UTC())
 	}
 
 	err := query.Order("start_time").Find(&bookings).Error
@@ -54,10 +59,12 @@ func (r *BookingRepository) FindByID(id uint) (*models.Booking, error) {
 	return &booking, nil
 }
 
-// Create บันทึก booking ใหม่
+// Create บันทึก booking ใหม่ — บังคับเก็บเวลาเป็น UTC เสมอ ไม่ว่า client ส่ง timezone ไหนมา
 // สำคัญ: handler ต้องเรียก CountOverlapping ก่อนเสมอ และในขั้นถัดไปควรทำ
 // ทั้งสองอย่างใน transaction เดียวกัน (ดู TODO ใน booking_handler.go)
 func (r *BookingRepository) Create(booking *models.Booking) error {
+	booking.StartTime = booking.StartTime.UTC()
+	booking.EndTime = booking.EndTime.UTC()
 	return r.db.Create(booking).Error
 }
 
@@ -74,7 +81,7 @@ func (r *BookingRepository) CountOverlapping(roomID uint, start, end time.Time) 
 	var count int64
 	err := r.db.Model(&models.Booking{}).
 		Where("room_id = ?", roomID).
-		Where("start_time < ? AND end_time > ?", end, start).
+		Where("start_time < ? AND end_time > ?", end.UTC(), start.UTC()).
 		Count(&count).Error
 	return count, err
 }
@@ -83,6 +90,9 @@ func (r *BookingRepository) CountOverlapping(roomID uint, start, end time.Time) 
 // booking ถือว่า active เมื่อ start_time <= at < end_time
 func (r *BookingRepository) FindActiveAt(at time.Time) ([]models.Booking, error) {
 	var bookings []models.Booking
+	// จุดที่เคยเป็นบั๊ก: time.Now() ติด timezone เครื่อง (+07:00) แต่การจองเก็บเป็น UTC
+	// เทียบข้อความคนละ offset ทำให้ห้องที่กำลังใช้งานแสดงเป็น "ว่าง" — แปลงเป็น UTC ก่อนเสมอ
+	at = at.UTC()
 	err := r.db.Preload("Room").
 		Where("start_time <= ? AND end_time > ?", at, at).
 		Find(&bookings).Error

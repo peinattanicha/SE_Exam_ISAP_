@@ -2,15 +2,19 @@
 // flow: เลือกขนาด/ห้อง → กรอกหัวข้อ → เลือกวัน เวลาเริ่ม เวลาจบ → กดจอง
 // backend เป็นคนเช็คเวลาทับซ้อน — ถ้าชนกับการจองเดิมจะตอบ 409 พร้อมข้อความ error
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { getRooms } from '../api/roomApi';
 import { createBooking } from '../api/bookingApi';
 
 function RoomBookingPage() {
+  // อ่านวันที่จาก URL เช่น /booking?date=2026-07-11
+  // (ปฏิทินส่งมาให้ตอนกดปุ่ม "จองห้องวันนี้") — ถ้าเข้าหน้านี้ตรงๆ จะได้ค่าว่างตามเดิม
+  const [searchParams] = useSearchParams();
   const [rooms, setRooms] = useState([]);
   const [roomType, setRoomType] = useState(''); // ขนาดห้องที่เลือก — '' = ทุกขนาด
   const [roomId, setRoomId] = useState('');
   const [title, setTitle] = useState('');
-  const [date, setDate] = useState('');
+  const [date, setDate] = useState(searchParams.get('date') || '');
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
   const [error, setError] = useState('');

@@ -211,7 +211,10 @@ function CalendarDashboardPage() {
               </div>
             ))}
 
-            <Link to="/booking" className="book-room-btn small-btn">+ จองห้องวันนี้</Link>
+            {/* ส่งวันที่ที่เลือกไปกับ URL → หน้า Room Booking อ่านไปเติมช่องวันที่ให้อัตโนมัติ */}
+            <Link to={`/booking?date=${selectedDay}`} className="book-room-btn small-btn">
+              + จองห้องวันนี้
+            </Link>
           </aside>
         )}
       </div>
