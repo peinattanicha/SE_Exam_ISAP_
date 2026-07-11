@@ -43,9 +43,17 @@ func (r *RoomRepository) Update(room *models.Room) error {
 	return r.db.Save(room).Error
 }
 
-// Delete ลบห้องตาม id
-// TODO(next): ตัดสินใจ business rule — ถ้าห้องมี booking ค้างอยู่ ควรห้ามลบ
-// หรือลบ booking ที่เกี่ยวข้องด้วย (cascade) แล้วค่อย implement
+// Delete ลบห้องตาม id พร้อม "การจองทั้งหมดของห้องนั้น" (cascade delete)
+// เหตุผล: ถ้าลบแค่ห้อง การจองเก่าจะกลายเป็นข้อมูลกำพร้า (ชี้ไปห้องที่ไม่มีอยู่จริง)
+// แล้วไปโผล่เป็นช่องว่างๆ ตามหน้าปฏิทิน/รายการจอง
+// ใช้ transaction: ถ้าขั้นไหนพลาด ให้ยกเลิกทั้งหมด — ไม่มีสถานะครึ่งๆ กลางๆ
 func (r *RoomRepository) Delete(id uint) error {
-	return r.db.Delete(&models.Room{}, id).Error
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		// 1. ลบการจองทุกรายการของห้องนี้ก่อน
+		if err := tx.Where("room_id = ?", id).Delete(&models.Booking{}).Error; err != nil {
+			return err
+		}
+		// 2. แล้วค่อยลบตัวห้อง
+		return tx.Delete(&models.Room{}, id).Error
+	})
 }
