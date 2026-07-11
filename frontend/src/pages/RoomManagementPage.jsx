@@ -1,18 +1,20 @@
 // RoomManagementPage.jsx — หน้าจัดการห้องประชุม (admin เท่านั้น)
 // ถูกกั้น 2 ชั้น: ProtectedRoute requiredRole ใน App.jsx + AdminOnly middleware ที่ backend
-// ความสามารถ: เพิ่มห้อง (ชื่อ + ขนาด เล็ก/กลาง/ใหญ่), แก้ไขห้องเดิม, ลบห้อง
-// ฟอร์มเดียวใช้ทั้ง "เพิ่ม" และ "แก้ไข" — ดูที่ editingId: null = โหมดเพิ่ม, มีค่า = โหมดแก้ไข
+// โครงหน้า: ฟอร์มด้านบน = เพิ่มห้องใหม่ / ปุ่ม "แก้ไข" ในตาราง = เปิด popup (modal) แก้ไขห้องนั้น
 import { useEffect, useState } from 'react';
 import { getRooms, createRoom, updateRoom, deleteRoom } from '../api/roomApi';
 
-// ป้ายชื่อขนาดห้องภาษาไทย ใช้แสดงในตาราง
 const TYPE_LABELS = { small: 'เล็ก', medium: 'กลาง', large: 'ใหญ่' };
 
 function RoomManagementPage() {
   const [rooms, setRooms] = useState([]);
+  // ฟอร์มเพิ่มห้องใหม่ (ด้านบน)
   const [name, setName] = useState('');
   const [type, setType] = useState('small');
-  const [editingId, setEditingId] = useState(null); // id ห้องที่กำลังแก้ไข (null = กำลังเพิ่มใหม่)
+  // modal แก้ไข: editingRoom = ห้องที่กำลังแก้ (null = ปิด popup)
+  const [editingRoom, setEditingRoom] = useState(null);
+  const [editName, setEditName] = useState('');
+  const [editType, setEditType] = useState('small');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
@@ -25,55 +27,58 @@ function RoomManagementPage() {
     loadRooms();
   }, []);
 
-  // ล้างฟอร์มกลับสู่โหมด "เพิ่มห้องใหม่"
-  function resetForm() {
-    setEditingId(null);
-    setName('');
-    setType('small');
-  }
-
-  // กดปุ่ม "แก้ไข" ที่แถวไหน → เอาข้อมูลห้องนั้นมาใส่ฟอร์ม แล้วสลับเป็นโหมดแก้ไข
-  function startEdit(room) {
-    setEditingId(room.id);
-    setName(room.name);
-    setType(room.type);
-    setError('');
-    setSuccess('');
-  }
-
-  // submit ฟอร์ม — โหมดเพิ่มเรียก createRoom / โหมดแก้ไขเรียก updateRoom
-  async function handleSubmit(e) {
+  // ===== เพิ่มห้องใหม่ (ฟอร์มบน) =====
+  async function handleCreate(e) {
     e.preventDefault();
     setError('');
     setSuccess('');
     setLoading(true);
     try {
-      if (editingId) {
-        await updateRoom(editingId, name, type);
-        setSuccess(`แก้ไขห้อง "${name}" สำเร็จ`);
-      } else {
-        await createRoom(name, type);
-        setSuccess(`เพิ่มห้อง "${name}" สำเร็จ`);
-      }
-      resetForm();
+      await createRoom(name, type);
+      setSuccess(`เพิ่มห้อง "${name}" สำเร็จ`);
+      setName('');
+      setType('small');
       loadRooms();
     } catch (err) {
-      // เคสหลัก: 409 ชื่อห้องซ้ำ / 403 ไม่ใช่ admin
-      setError(err.response?.data?.error || 'บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง');
+      setError(err.response?.data?.error || 'เพิ่มห้องไม่สำเร็จ');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // ===== เปิด popup แก้ไข: เอาข้อมูลห้องแถวนั้นใส่ฟอร์มใน modal =====
+  function openEditModal(room) {
+    setEditingRoom(room);
+    setEditName(room.name);
+    setEditType(room.type);
+    setError('');
+    setSuccess('');
+  }
+
+  // ===== บันทึกจาก popup =====
+  async function handleUpdate(e) {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await updateRoom(editingRoom.id, editName, editType);
+      setSuccess(`แก้ไขห้อง "${editName}" สำเร็จ`);
+      setEditingRoom(null); // ปิด popup
+      loadRooms();
+    } catch (err) {
+      // error โชว์ใน popup เลย ไม่ปิดหน้าต่าง ให้แก้แล้วกดใหม่ได้
+      setError(err.response?.data?.error || 'บันทึกไม่สำเร็จ');
     } finally {
       setLoading(false);
     }
   }
 
   async function handleDelete(room) {
-    if (!window.confirm(`ยืนยันลบห้อง "${room.name}"? การจองของห้องนี้จะไม่แสดงในปฏิทินอีก`)) return;
+    if (!window.confirm(`ยืนยันลบห้อง "${room.name}"?`)) return;
     setError('');
     setSuccess('');
     try {
       await deleteRoom(room.id);
       setSuccess(`ลบห้อง "${room.name}" แล้ว`);
-      // ถ้ากำลังแก้ไขห้องที่เพิ่งถูกลบ ให้ล้างฟอร์มด้วย
-      if (editingId === room.id) resetForm();
       loadRooms();
     } catch (err) {
       setError(err.response?.data?.error || 'ลบไม่สำเร็จ');
@@ -86,14 +91,13 @@ function RoomManagementPage() {
         <h1>Room Management</h1>
       </div>
 
-      {/* ===== ฟอร์ม เพิ่ม/แก้ไข ห้อง ===== */}
-      <form className="room-form" onSubmit={handleSubmit}>
-        <strong>{editingId ? `แก้ไขห้อง #${editingId}` : 'เพิ่มห้องประชุมใหม่'}</strong>
-
+      {/* ===== ฟอร์มเพิ่มห้องใหม่ ===== */}
+      <form className="room-form" onSubmit={handleCreate}>
+        <strong>เพิ่มห้องประชุมใหม่</strong>
         <div className="room-form-fields">
           <input
             type="text"
-            placeholder="ชื่อห้อง เช่น ห้องประชุม A"
+            placeholder="ชื่อห้อง"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
@@ -104,21 +108,14 @@ function RoomManagementPage() {
             <option value="large">ใหญ่ (large)</option>
           </select>
           <button type="submit" className="auth-submit room-submit" disabled={loading}>
-            {loading ? 'กำลังบันทึก...' : editingId ? 'บันทึกการแก้ไข' : '+ เพิ่มห้อง'}
+            {loading ? 'กำลังบันทึก...' : '+ เพิ่มห้อง'}
           </button>
-          {/* ปุ่มยกเลิกโผล่เฉพาะโหมดแก้ไข */}
-          {editingId && (
-            <button type="button" className="btn-plain" onClick={resetForm}>
-              ยกเลิก
-            </button>
-          )}
         </div>
-
-        {error && <p className="auth-error">{error}</p>}
+        {!editingRoom && error && <p className="auth-error">{error}</p>}
         {success && <p className="auth-success">{success}</p>}
       </form>
 
-      {/* ===== ตารางรายชื่อห้องทั้งหมด ===== */}
+      {/* ===== ตารางรายชื่อห้อง ===== */}
       <table className="calendar-table">
         <thead>
           <tr>
@@ -134,13 +131,12 @@ function RoomManagementPage() {
               <td>{room.id}</td>
               <td style={{ textAlign: 'left' }}>{room.name}</td>
               <td>
-                {/* ป้ายสีเดียวกับปฏิทิน: เขียว/เหลือง/ฟ้า ตามขนาด */}
                 <span className={`day-chip chip-${room.type}`}>
                   {TYPE_LABELS[room.type] || room.type} ({room.type})
                 </span>
               </td>
               <td>
-                <button type="button" className="btn-plain" onClick={() => startEdit(room)}>
+                <button type="button" className="btn-plain" onClick={() => openEditModal(room)}>
                   แก้ไข
                 </button>{' '}
                 <button type="button" className="btn-danger" onClick={() => handleDelete(room)}>
@@ -152,7 +148,66 @@ function RoomManagementPage() {
         </tbody>
       </table>
 
-      {rooms.length === 0 && <p className="calendar-empty">ยังไม่มีห้องในระบบ — เพิ่มห้องแรกได้จากฟอร์มด้านบน</p>}
+      {rooms.length === 0 && (
+        <p className="calendar-empty">ยังไม่มีห้องในระบบ — เพิ่มห้องแรกได้จากฟอร์มด้านบน</p>
+      )}
+
+      {/* ===== popup แก้ไขห้อง — render เฉพาะตอน editingRoom มีค่า ===== */}
+      {editingRoom && (
+        // คลิกพื้นหลังมืด = ปิด popup (เช็คว่าคลิกที่ overlay จริงๆ ไม่ใช่ตัวกล่อง)
+        <div
+          className="modal-overlay"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setEditingRoom(null);
+          }}
+        >
+          <div className="modal-card">
+            <div className="modal-head">
+              <h2>แก้ไขห้อง ID {editingRoom.id}</h2>
+              <button type="button" onClick={() => setEditingRoom(null)} aria-label="ปิด">×</button>
+            </div>
+
+            <form className="auth-form" onSubmit={handleUpdate}>
+              <div className="form-field">
+                <label htmlFor="editName">ชื่อห้อง</label>
+                <input
+                  id="editName"
+                  type="text"
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  autoFocus
+                  required
+                />
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="editType">ขนาดห้อง</label>
+                <select
+                  id="editType"
+                  value={editType}
+                  onChange={(e) => setEditType(e.target.value)}
+                  style={{ width: '100%', padding: '10px 12px', fontSize: '14px', borderRadius: '8px', border: '1px solid #cfd4da', background: '#fff' }}
+                >
+                  <option value="small">เล็ก (small)</option>
+                  <option value="medium">กลาง (medium)</option>
+                  <option value="large">ใหญ่ (large)</option>
+                </select>
+              </div>
+
+              {error && <p className="auth-error">{error}</p>}
+
+              <div className="modal-actions">
+                <button type="button" className="btn-plain" onClick={() => setEditingRoom(null)}>
+                  ยกเลิก
+                </button>
+                <button type="submit" className="auth-submit room-submit" disabled={loading}>
+                  {loading ? 'กำลังบันทึก...' : 'บันทึกการแก้ไข'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
