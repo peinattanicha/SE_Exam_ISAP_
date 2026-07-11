@@ -1,38 +1,220 @@
-// CalendarDashboardPage.jsx — หน้าปฏิทินการจอง (placeholder)
-//
-// เป้าหมายของหน้านี้ (implement ในขั้นถัดไป):
-//   - แสดงตาราง "ห้อง x เวลา" ว่าห้องไหนถูกจองช่วงไหนบ้าง
-//   - สลับมุมมองได้: รายวัน / รายสัปดาห์ / รายเดือน
-//   - คลิกช่องว่างเพื่อเปิดฟอร์มจองห้อง (เรียก bookingApi.createBooking)
-//
-// ข้อมูลที่ต้องใช้:
-//   - getRooms()                    → รายชื่อห้อง (แกนตั้งของตาราง)
-//   - getBookings({ from, to })     → การจองในช่วงที่กำลังแสดง (เติมลงช่องตาราง)
-//
-// TODO(next): เพิ่ม state สำหรับ view mode (day/week/month) และช่วงวันที่ที่เลือก
-// แล้วคำนวณ from/to ส่งให้ getBookings
+// CalendarDashboardPage.jsx — ปฏิทินรายเดือน (แบบ Google Calendar)
+// โครงหน้า:
+//   - แถบสถานะห้องปัจจุบัน (ว่าง/ไม่ว่าง) ด้านบน
+//   - ปฏิทินเดือน: กริด อาทิตย์-เสาร์ / การจองแสดงเป็นป้ายสีตามขนาดห้อง
+//     (เขียว=small, เหลือง=medium, ฟ้า=large)
+//   - คลิกวันไหน → กล่อง "Details day" โผล่ฝั่งขวา แสดงว่าวันนั้นช่วงเวลาไหน
+//     ห้องไหน (ขนาดอะไร) ถูกจองบ้าง
 import { useEffect, useState } from 'react';
-import { getRooms } from '../api/roomApi';
+import { Link } from 'react-router-dom';
+import { getRoomStatus } from '../api/roomApi';
 import { getBookings } from '../api/bookingApi';
 
-function CalendarDashboardPage() {
-  const [rooms, setRooms] = useState([]);
-  const [bookings, setBookings] = useState([]);
+// แปลง Date -> "2026-07-10" (ใช้เทียบวันกันทั้งไฟล์)
+// สำคัญ: ห้ามใช้ toISOString() เพราะมันแปลงเป็นเวลา UTC ก่อน
+// เวลาไทย UTC+7 จะทำให้วันเพี้ยนถอยหลังไปหนึ่งวัน (เที่ยงคืนวันที่ 1 → 17:00 ของวันที่ 30)
+// จึงประกอบ string จากปี/เดือน/วัน ตามเวลาท้องถิ่นตรงๆ แทน
+function toDateStr(d) {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
 
-  // โหลดข้อมูลครั้งแรกที่เปิดหน้า — ตอนนี้ดึงทั้งหมดมาก่อน ยังไม่กรองช่วงเวลา
+// สร้างช่องของกริดเดือน: 42 ช่อง (6 สัปดาห์) เริ่มจากวันอาทิตย์ของสัปดาห์แรก
+// แต่ละช่องเก็บ { dateStr, inMonth } — inMonth ไว้ทำสีจางให้วันของเดือนข้างเคียง
+function buildMonthGrid(year, month) {
+  const firstDay = new Date(year, month, 1);
+  const start = new Date(firstDay);
+  start.setDate(1 - firstDay.getDay()); // ถอยไปวันอาทิตย์ก่อนหน้า (อาทิตย์ = 0)
+  return Array.from({ length: 42 }, (_, i) => {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    return { dateStr: toDateStr(d), inMonth: d.getMonth() === month };
+  });
+}
+
+const WEEKDAYS = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+
+function CalendarDashboardPage() {
+  const now = new Date();
+  const [year, setYear] = useState(now.getFullYear());
+  const [month, setMonth] = useState(now.getMonth()); // 0-11
+  const [bookings, setBookings] = useState([]);
+  const [statuses, setStatuses] = useState([]);
+  const [selectedDay, setSelectedDay] = useState(null); // วันที่ถูกคลิก — null = ยังไม่คลิก
+
+  const grid = buildMonthGrid(year, month);
+  const today = toDateStr(new Date());
+
+  // แถบสถานะห้องปัจจุบัน: โหลดทันที + refresh ทุก 60 วิ
   useEffect(() => {
-    getRooms().then(setRooms).catch(console.error);
-    getBookings().then(setBookings).catch(console.error);
+    function loadStatus() {
+      getRoomStatus().then(setStatuses).catch(console.error);
+    }
+    loadStatus();
+    const timer = setInterval(loadStatus, 60000);
+    return () => clearInterval(timer);
   }, []);
 
+  // โหลดการจองของช่วงที่กริดแสดง (รวมวันหัว-ท้ายของเดือนข้างเคียง)
+  // รันใหม่เมื่อเปลี่ยนเดือน/ปี
+  useEffect(() => {
+    const from = new Date(`${grid[0].dateStr}T00:00:00`);
+    const to = new Date(`${grid[41].dateStr}T23:59:59`);
+    getBookings({ from: from.toISOString(), to: to.toISOString() })
+      .then(setBookings)
+      .catch(console.error);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [year, month]);
+
+  // การจองทั้งหมดของวันหนึ่งๆ เรียงตามเวลาเริ่ม
+  function bookingsOn(dateStr) {
+    const dayStart = new Date(`${dateStr}T00:00:00`);
+    const dayEnd = new Date(`${dateStr}T23:59:59`);
+    return bookings
+      .filter((b) => new Date(b.start_time) < dayEnd && new Date(b.end_time) > dayStart)
+      .sort((a, b) => new Date(a.start_time) - new Date(b.start_time));
+  }
+
+  // เลื่อนเดือน: ไปหน้า(+1) / ถอยหลัง(-1) — ข้ามปีให้อัตโนมัติ
+  function shiftMonth(step) {
+    const d = new Date(year, month + step, 1);
+    setYear(d.getFullYear());
+    setMonth(d.getMonth());
+    setSelectedDay(null); // เปลี่ยนเดือนแล้วปิดกล่องรายละเอียด
+  }
+
+  function formatTime(iso) {
+    return new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  const monthLabel = new Date(year, month, 1).toLocaleDateString('th-TH', {
+    month: 'long',
+    year: 'numeric',
+  });
+
+  const selectedBookings = selectedDay ? bookingsOn(selectedDay) : [];
+
   return (
-    <main style={{ padding: '1rem' }}>
-      <h1>ปฏิทินการจอง (Calendar Dashboard)</h1>
-      <p>
-        {/* placeholder: แสดงจำนวนข้อมูลที่โหลดได้ เพื่อยืนยันว่าต่อ API สำเร็จ */}
-        โหลดแล้ว: {rooms.length} ห้อง, {bookings.length} การจอง
-      </p>
-      {/* TODO(next): แทนที่ข้อความด้านบนด้วยตาราง ห้อง x เวลา พร้อมปุ่มสลับ วัน/สัปดาห์/เดือน */}
+    <main className="calendar-page">
+      <div className="calendar-header">
+        <h1>Calendar</h1>
+        <Link to="/booking" className="book-room-btn">+ Book a Room</Link>
+      </div>
+
+      {/* แถบสถานะห้องปัจจุบัน */}
+      <div className="status-strip">
+        {statuses.map((s) => (
+          <div key={s.room.id} className={`status-card ${s.is_occupied ? 'busy' : 'open'}`}>
+            <span className="status-dot" />
+            <div>
+              <strong>{s.room.name}</strong>
+              <small>
+                {s.room.type} — {s.is_occupied ? `ไม่ว่าง: ${s.current_booking?.title}` : 'ว่าง'}
+              </small>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="month-layout">
+        {/* ===== ปฏิทินเดือน ===== */}
+        <div className="month-panel">
+          {/* หัวปฏิทิน: เลื่อนเดือน + ชื่อเดือน */}
+          <div className="month-nav">
+            <button type="button" onClick={() => shiftMonth(-1)}>←</button>
+            <button type="button" onClick={() => shiftMonth(1)}>→</button>
+            <button
+              type="button"
+              className="today-btn"
+              onClick={() => {
+                setYear(now.getFullYear());
+                setMonth(now.getMonth());
+                setSelectedDay(today);
+              }}
+            >
+              Today
+            </button>
+            <span className="month-label">{monthLabel}</span>
+            {/* คำอธิบายสีป้าย = ขนาดห้อง */}
+            <span className="legend">
+              <i className="chip-small" /> small
+              <i className="chip-medium" /> medium
+              <i className="chip-large" /> large
+            </span>
+          </div>
+
+          {/* หัวคอลัมน์ อา-ส */}
+          <div className="month-grid month-weekdays">
+            {WEEKDAYS.map((d) => (
+              <div key={d} className="weekday-cell">{d}</div>
+            ))}
+          </div>
+
+          {/* ช่องวัน 42 ช่อง — คลิกเพื่อเปิดรายละเอียดวันนั้น */}
+          <div className="month-grid">
+            {grid.map(({ dateStr, inMonth }) => {
+              const dayBookings = bookingsOn(dateStr);
+              const classes = [
+                'day-cell',
+                inMonth ? '' : 'out-month',
+                dateStr === today ? 'is-today' : '',
+                dateStr === selectedDay ? 'is-selected' : '',
+              ].join(' ');
+              return (
+                <div key={dateStr} className={classes} onClick={() => setSelectedDay(dateStr)}>
+                  <span className="day-number">{Number(dateStr.slice(8, 10))}</span>
+                  {/* แสดงป้ายจองสูงสุด 3 อัน ที่เหลือสรุปเป็น +N */}
+                  {dayBookings.slice(0, 3).map((b) => (
+                    <span key={b.id} className={`day-chip chip-${b.room?.type || 'small'}`}>
+                      {b.room?.name}
+                    </span>
+                  ))}
+                  {dayBookings.length > 3 && (
+                    <span className="day-more">+{dayBookings.length - 3} เพิ่มเติม</span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* ===== กล่องรายละเอียดวัน — โผล่เมื่อคลิกวันในปฏิทิน ===== */}
+        {selectedDay && (
+          <aside className="day-details">
+            <div className="day-details-head">
+              <h2>
+                {new Date(`${selectedDay}T00:00:00`).toLocaleDateString('th-TH', {
+                  weekday: 'long',
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                })}
+              </h2>
+              <button type="button" onClick={() => setSelectedDay(null)} aria-label="ปิด">×</button>
+            </div>
+
+            {selectedBookings.length === 0 && (
+              <p className="day-details-empty">วันนี้ยังไม่มีการจอง — ทุกห้องว่างทั้งวัน</p>
+            )}
+
+            {selectedBookings.map((b) => (
+              <div key={b.id} className="detail-card">
+                <span className={`detail-time chip-${b.room?.type || 'small'}`}>
+                  {formatTime(b.start_time)} - {formatTime(b.end_time)}
+                </span>
+                <strong>{b.title}</strong>
+                <small>
+                  {b.room?.name} ({b.room?.type}) — {b.user?.name}
+                </small>
+              </div>
+            ))}
+
+            <Link to="/booking" className="book-room-btn small-btn">+ จองห้องวันนี้</Link>
+          </aside>
+        )}
+      </div>
     </main>
   );
 }

@@ -7,6 +7,7 @@ import { createBooking } from '../api/bookingApi';
 
 function RoomBookingPage() {
   const [rooms, setRooms] = useState([]);
+  const [roomType, setRoomType] = useState(''); // ขนาดห้องที่เลือก — '' = ทุกขนาด
   const [roomId, setRoomId] = useState('');
   const [title, setTitle] = useState('');
   const [date, setDate] = useState('');
@@ -61,6 +62,25 @@ function RoomBookingPage() {
         </div>
 
         <form className="auth-form" onSubmit={handleSubmit}>
+          {/* เลือกขนาดห้องก่อน → dropdown ห้องด้านล่างจะกรองเฉพาะขนาดนั้น */}
+          <div className="form-field">
+            <label htmlFor="roomType">ขนาดห้อง</label>
+            <select
+              id="roomType"
+              value={roomType}
+              onChange={(e) => {
+                setRoomType(e.target.value);
+                setRoomId(''); // เปลี่ยนขนาดแล้วล้างห้องที่เคยเลือก กันเลือกห้องผิดขนาดค้างไว้
+              }}
+              style={{ width: '100%', padding: '10px 12px', fontSize: '14px', borderRadius: '8px', border: '1px solid #cfd4da' }}
+            >
+              <option value="">ทุกขนาด</option>
+              <option value="small">เล็ก (small)</option>
+              <option value="medium">กลาง (medium)</option>
+              <option value="large">ใหญ่ (large)</option>
+            </select>
+          </div>
+
           <div className="form-field">
             <label htmlFor="room">ห้องประชุม</label>
             <select
@@ -71,11 +91,14 @@ function RoomBookingPage() {
               style={{ width: '100%', padding: '10px 12px', fontSize: '14px', borderRadius: '8px', border: '1px solid #cfd4da' }}
             >
               <option value="">— เลือกห้อง —</option>
-              {rooms.map((room) => (
-                <option key={room.id} value={room.id}>
-                  {room.name} ({room.type})
-                </option>
-              ))}
+              {/* กรองตามขนาดที่เลือก ('' = แสดงทุกห้อง) */}
+              {rooms
+                .filter((room) => !roomType || room.type === roomType)
+                .map((room) => (
+                  <option key={room.id} value={room.id}>
+                    {room.name} ({room.type})
+                  </option>
+                ))}
             </select>
           </div>
 

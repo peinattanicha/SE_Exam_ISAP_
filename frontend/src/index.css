@@ -1,5 +1,8 @@
 /* index.css — global style ของทั้งแอป
-   ส่วนแรก: base style / ส่วนที่สอง: สไตล์หน้า Login และ Register (auth pages) */
+   แบ่งเป็น: base / layout+sidebar / auth pages / หัวหน้า calendar + สถานะห้อง /
+   ปฏิทินรายเดือน + กล่องรายละเอียดวัน / ตารางทั่วไป (ใช้ในหน้า admin) */
+
+/* ===== Base ===== */
 :root {
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
@@ -22,14 +25,13 @@ a {
 }
 
 .app-content {
-  flex: 1;              /* กินพื้นที่ที่เหลือทั้งหมดทางขวา */
-  min-width: 0;         /* กันเนื้อหากว้างๆ (เช่นตาราง) ดัน layout พัง */
+  flex: 1;
+  min-width: 0; /* กันเนื้อหากว้างๆ (เช่นตาราง) ดัน layout พัง */
 }
 
-/* แถบเมนูมืดฝั่งซ้าย */
 .sidebar {
   width: 220px;
-  flex-shrink: 0;       /* ห้ามโดนบีบตอนจอแคบ */
+  flex-shrink: 0;
   background: #1f2430;
   color: #d5d9e2;
   display: flex;
@@ -62,15 +64,25 @@ a {
   background: #2a3040;
 }
 
-/* NavLink เติม class "active" ให้หน้าที่เปิดอยู่ → ไฮไลต์สีฟ้า */
 .sidebar-menu a.active {
   background: #2f80ed;
   color: #fff;
 }
 
-/* ส่วนล่างสุดของ sidebar: ชื่อผู้ใช้ + ปุ่มออกจากระบบ */
+/* หัวข้อคั่นกลุ่มเมนู admin ใน sidebar */
+.sidebar-section {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: #8b93a5;
+  padding: 14px 16px 4px;
+  border-top: 1px solid #333a4a;
+  margin-top: 10px;
+}
+
 .sidebar-footer {
-  margin-top: auto;     /* ดันตัวเองลงไปชิดล่างสุด */
+  margin-top: auto;
   padding: 12px 16px 0;
   border-top: 1px solid #333a4a;
   font-size: 13px;
@@ -100,18 +112,15 @@ a {
   background: #2a3040;
 }
 
-/* ===== Auth pages (Login / Register) ===== */
-
-/* พื้นหลังเต็มจอ จัดการ์ดไว้กลาง */
+/* ===== Auth pages (Login / Register / ฟอร์มจอง) ===== */
 .auth-page {
-  min-height: 100vh;    /* sidebar อยู่ข้างๆ แล้ว ใช้ความสูงเต็มจอได้เลย */
+  min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
 }
 
-/* การ์ดฟอร์ม */
 .auth-card {
   background: #fff;
   border: 1px solid #e2e5e9;
@@ -121,7 +130,6 @@ a {
   max-width: 360px;
 }
 
-/* หัวการ์ด: ชื่อระบบ + คำอธิบายสั้นๆ */
 .auth-header {
   text-align: center;
   margin-bottom: 24px;
@@ -139,7 +147,6 @@ a {
   margin: 0;
 }
 
-/* ฟอร์ม: เรียงช่องกรอกจากบนลงล่าง */
 .auth-form {
   display: grid;
   gap: 14px;
@@ -167,7 +174,6 @@ a {
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
 }
 
-/* checkbox แสดงรหัสผ่าน */
 .show-password {
   display: flex;
   align-items: center;
@@ -180,7 +186,6 @@ a {
   width: auto;
 }
 
-/* กล่องแจ้ง error สีแดง — แสดงเฉพาะตอน login/สมัครพลาด */
 .auth-error {
   background: #fdecec;
   color: #b3261e;
@@ -190,7 +195,6 @@ a {
   margin: 0;
 }
 
-/* กล่องแจ้งสำเร็จ สีเขียว — เช่น จองห้องสำเร็จ */
 .auth-success {
   background: #e8f5ec;
   color: #1a7f37;
@@ -200,7 +204,6 @@ a {
   margin: 0;
 }
 
-/* ปุ่มหลัก เต็มความกว้าง */
 .auth-submit {
   width: 100%;
   font-size: 14px;
@@ -222,7 +225,6 @@ a {
   cursor: not-allowed;
 }
 
-/* ลิงก์ท้ายการ์ด เช่น "ยังไม่มีบัญชี? สมัครสมาชิก" */
 .auth-footer {
   font-size: 13px;
   color: #6b7280;
@@ -232,4 +234,410 @@ a {
 
 .auth-footer a {
   color: #2563eb;
+}
+
+/* ===== หัวหน้า Calendar + ปุ่มจอง + แถบสถานะห้อง ===== */
+.calendar-page {
+  padding: 24px;
+}
+
+.calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.calendar-header h1 {
+  font-size: 22px;
+  margin: 0;
+}
+
+.book-room-btn {
+  background: #1f2328;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 9px 16px;
+  border-radius: 20px;
+  text-decoration: none;
+}
+
+.book-room-btn:hover {
+  background: #3a4048;
+}
+
+/* แถบสถานะห้องปัจจุบัน — เขียว=ว่าง แดง=ไม่ว่าง */
+.status-strip {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.status-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #e2e5e9;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+.status-card strong {
+  display: block;
+  font-size: 13px;
+}
+
+.status-card small {
+  color: #6b7280;
+  font-size: 11px;
+}
+
+.status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-card.open .status-dot {
+  background: #22c55e;
+}
+
+.status-card.busy .status-dot {
+  background: #ef4444;
+}
+
+/* ===== ปฏิทินรายเดือน + กล่องรายละเอียดวัน ===== */
+
+/* โครง: ปฏิทินซ้าย (กินที่เหลือ) + กล่องรายละเอียด 280px ขวา */
+.month-layout {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.month-panel {
+  flex: 1;
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #e2e5e9;
+  border-radius: 12px;
+  padding: 14px;
+}
+
+/* หัวปฏิทิน: เลื่อนเดือน + Today + ชื่อเดือน + legend สี */
+.month-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.month-nav button {
+  min-width: 34px;
+  padding: 5px 10px;
+  font-size: 13px;
+  border: 1px solid #cfd4da;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.month-nav button:hover {
+  background: #f0f2f5;
+}
+
+.today-btn {
+  font-size: 12px;
+}
+
+.month-label {
+  font-size: 15px;
+  font-weight: 700;
+  margin-left: 10px;
+}
+
+/* คำอธิบายสี: เขียว=small เหลือง=medium ฟ้า=large */
+.legend {
+  margin-left: auto;
+  font-size: 12px;
+  color: #6b7280;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+/* กริด 7 คอลัมน์ ใช้ทั้งแถวหัววัน (อา-ส) และช่องวัน */
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.month-weekdays {
+  margin-bottom: 4px;
+}
+
+.weekday-cell {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
+  padding: 4px 0;
+}
+
+/* ช่องวันหนึ่งช่อง — คลิกเพื่อเปิดกล่องรายละเอียด */
+.day-cell {
+  min-height: 78px;
+  border: 1px solid #eceef1;
+  border-radius: 8px;
+  padding: 4px 6px;
+  cursor: pointer;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.day-cell:hover {
+  border-color: #2f80ed;
+}
+
+.day-cell.out-month {
+  opacity: 0.4; /* วันของเดือนข้างเคียง */
+}
+
+.day-cell.is-today {
+  background: #eff6ff; /* วันนี้ */
+}
+
+.day-cell.is-selected {
+  border: 2px solid #2f80ed; /* วันที่ถูกคลิก */
+}
+
+.day-number {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ป้ายการจองในช่องวัน — สีตามขนาดห้อง */
+.day-chip {
+  font-size: 10px;
+  border-radius: 6px;
+  padding: 1px 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chip-small {
+  background: #dcfce7;
+  color: #15803d; /* เขียว = ห้องเล็ก */
+}
+
+.chip-medium {
+  background: #fef9c3;
+  color: #a16207; /* เหลือง = ห้องกลาง */
+}
+
+.chip-large {
+  background: #dbeafe;
+  color: #1e40af; /* ฟ้า = ห้องใหญ่ */
+}
+
+.day-more {
+  font-size: 10px;
+  color: #6b7280;
+}
+
+/* กล่องรายละเอียดวัน ฝั่งขวา — โผล่เมื่อคลิกวัน */
+.day-details {
+  width: 280px;
+  flex-shrink: 0;
+  background: #fff;
+  border: 1px solid #e2e5e9;
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.day-details-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.day-details-head h2 {
+  font-size: 14px;
+  margin: 0;
+}
+
+.day-details-head button {
+  border: none;
+  background: none;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  color: #6b7280;
+}
+
+.day-details-empty {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+/* การ์ดการจองหนึ่งรายการในกล่องรายละเอียด */
+.detail-card {
+  border: 1px solid #eceef1;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+
+.detail-card strong {
+  display: block;
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.detail-card small {
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.detail-time {
+  font-size: 11px;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-weight: 600;
+}
+
+.small-btn {
+  display: block;
+  text-align: center;
+  margin-top: 10px;
+  font-size: 12px;
+  padding: 8px;
+}
+
+/* ===== หน้า Room Management (admin) ===== */
+
+/* การ์ดฟอร์ม เพิ่ม/แก้ไข ห้อง */
+.room-form {
+  background: #fff;
+  border: 1px solid #e2e5e9;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.room-form strong {
+  font-size: 14px;
+}
+
+/* แถวช่องกรอก: ชื่อห้อง + ขนาด + ปุ่ม เรียงแนวนอน (จอแคบตกบรรทัดเอง) */
+.room-form-fields {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.room-form-fields input {
+  flex: 1;
+  min-width: 180px;
+  font-size: 14px;
+  padding: 9px 12px;
+  border: 1px solid #cfd4da;
+  border-radius: 8px;
+}
+
+.room-form-fields select {
+  font-size: 14px;
+  padding: 9px 12px;
+  border: 1px solid #cfd4da;
+  border-radius: 8px;
+  background: #fff;
+}
+
+/* ปุ่ม submit ในฟอร์มนี้ไม่ต้องกว้างเต็มแถวแบบหน้า login */
+.room-submit {
+  width: auto;
+  padding: 9px 18px;
+}
+
+/* ปุ่มรอง (แก้ไข/ยกเลิก) และปุ่มลบ */
+.btn-plain {
+  font-size: 13px;
+  padding: 6px 14px;
+  border: 1px solid #cfd4da;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.btn-plain:hover {
+  background: #f0f2f5;
+}
+
+.btn-danger {
+  font-size: 13px;
+  padding: 6px 14px;
+  border: 1px solid #f0b4b4;
+  border-radius: 8px;
+  background: #fff;
+  color: #b3261e;
+  cursor: pointer;
+}
+
+.btn-danger:hover {
+  background: #fdecec;
+}
+
+/* ===== ตารางข้อมูลทั่วไป (ใช้ในหน้า admin เช่น จัดการการจอง) ===== */
+.calendar-grid-wrap {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  background: #f0f2f5;
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.calendar-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  font-size: 13px;
+}
+
+.calendar-table th,
+.calendar-table td {
+  border: 1px solid #e2e5e9;
+  padding: 6px;
+  text-align: center;
+}
+
+.calendar-table th {
+  background: #f0f2f5;
+  font-weight: 600;
+}
+
+.calendar-empty {
+  color: #6b7280;
+  margin-top: 16px;
 }

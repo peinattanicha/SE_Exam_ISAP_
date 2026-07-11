@@ -22,12 +22,19 @@ function Navbar() {
       <nav className="sidebar-menu">
         {isLoggedIn ? (
           <>
+            {/* ===== สิทธิ์การใช้งานพื้นฐาน — ทุก role เห็นเหมือนกัน ===== */}
             <NavLink to="/calendar">Calendar Dashboard</NavLink>
             <NavLink to="/status">Real-time Room Status</NavLink>
             <NavLink to="/booking">Room Booking</NavLink>
             <NavLink to="/my-bookings">My Bookings</NavLink>
-            {/* เมนูสำหรับ admin เท่านั้น */}
-            {isAdmin && <NavLink to="/admin/rooms">จัดการห้อง (Admin)</NavLink>}
+
+            {/* ===== เมนูเพิ่มเฉพาะ admin ===== */}
+            {isAdmin && (
+              <>
+                <NavLink to="/admin/bookings">Global Booking Management</NavLink>
+                <NavLink to="/admin/rooms">Room Management</NavLink>
+              </>
+            )}
           </>
         ) : (
           <>

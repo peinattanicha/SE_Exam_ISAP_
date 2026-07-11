@@ -10,6 +10,7 @@ import RoomBookingPage from './pages/RoomBookingPage';
 import RoomStatusDashboardPage from './pages/RoomStatusDashboardPage';
 import MyBookingsPage from './pages/MyBookingsPage';
 import RoomManagementPage from './pages/RoomManagementPage';
+import BookingManagementPage from './pages/BookingManagementPage';
 
 function App() {
   return (
@@ -57,6 +58,14 @@ function App() {
         />
 
         {/* ----- admin-only route: ต้องเป็น admin_user เท่านั้น ----- */}
+        <Route
+          path="/admin/bookings"
+          element={
+            <ProtectedRoute requiredRole="admin_user">
+              <BookingManagementPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/admin/rooms"
           element={
