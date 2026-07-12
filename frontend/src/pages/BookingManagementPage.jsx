@@ -127,9 +127,9 @@ function BookingManagementPage() {
             </select>
           </div>
 
-          {/* เลือกขนาดห้องก่อน → dropdown ห้องด้านล่างกรองเฉพาะขนาดนั้น (เหมือนหน้า Room Booking) */}
+          {/* ขั้นที่ 1: ต้องเลือกขนาดห้องก่อน — dropdown ห้องถึงจะเปิดให้เลือก (เหมือนหน้า Room Booking) */}
           <div className="form-field">
-            <label htmlFor="gbType">ขนาดห้อง</label>
+            <label htmlFor="gbType">ขนาดห้อง <span className="req">*</span></label>
             <select
               id="gbType"
               value={roomType}
@@ -137,20 +137,30 @@ function BookingManagementPage() {
                 setRoomType(e.target.value);
                 setRoomId(''); // เปลี่ยนขนาดแล้วล้างห้องที่เคยเลือก กันเลือกห้องผิดขนาดค้างไว้
               }}
+              required
             >
-              <option value="">ทุกขนาด</option>
+              <option value="">— เลือกขนาดห้อง —</option>
               <option value="small">เล็ก (small)</option>
               <option value="medium">กลาง (medium)</option>
               <option value="large">ใหญ่ (large)</option>
             </select>
           </div>
 
+          {/* ขั้นที่ 2: เลือกห้อง — ล็อกไว้จนกว่าจะเลือกขนาดก่อน */}
           <div className="form-field">
             <label htmlFor="gbRoom">ห้องประชุม <span className="req">*</span></label>
-            <select id="gbRoom" value={roomId} onChange={(e) => setRoomId(e.target.value)} required>
-              <option value="">— เลือกห้อง —</option>
+            <select
+              id="gbRoom"
+              value={roomId}
+              onChange={(e) => setRoomId(e.target.value)}
+              disabled={!roomType}
+              required
+            >
+              <option value="">
+                {roomType ? '— เลือกห้อง —' : '— เลือกขนาดห้องก่อน —'}
+              </option>
               {rooms
-                .filter((room) => !roomType || room.type === roomType)
+                .filter((room) => room.type === roomType)
                 .map((room) => (
                   <option key={room.id} value={room.id}>
                     {room.name} ({room.type})

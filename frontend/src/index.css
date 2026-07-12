@@ -637,6 +637,13 @@ a {
   background: #fff;
 }
 
+/* dropdown ที่ถูกล็อก (เช่น ห้องประชุม ก่อนเลือกขนาด) — จางลงให้รู้ว่ายังกดไม่ได้ */
+.booking-grid select:disabled {
+  background: #f0f2f5;
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+
 /* คู่ เวลาเริ่ม-เวลาสิ้นสุด: อยู่เคียงกันเสมอ ไม่ว่าจอจะกว้างแค่ไหน */
 .time-pair {
   display: grid;

@@ -66,9 +66,9 @@ function RoomBookingPage() {
       {/* ฟอร์มเต็มความกว้าง — ฟิลด์เรียงเป็น grid หลายคอลัมน์ (จอแคบจะตกบรรทัดเอง) */}
       <form className="booking-form" onSubmit={handleSubmit}>
         <div className="booking-grid">
-          {/* เลือกขนาดห้องก่อน → dropdown ห้องด้านล่างจะกรองเฉพาะขนาดนั้น */}
+          {/* ขั้นที่ 1: ต้องเลือกขนาดห้องก่อน — dropdown ห้องถึงจะเปิดให้เลือก */}
           <div className="form-field">
-            <label htmlFor="roomType">ขนาดห้อง</label>
+            <label htmlFor="roomType">ขนาดห้อง <span className="req">*</span></label>
             <select
               id="roomType"
               value={roomType}
@@ -76,26 +76,30 @@ function RoomBookingPage() {
                 setRoomType(e.target.value);
                 setRoomId(''); // เปลี่ยนขนาดแล้วล้างห้องที่เคยเลือก กันเลือกห้องผิดขนาดค้างไว้
               }}
+              required
             >
-              <option value="">ทุกขนาด</option>
+              <option value="">— เลือกขนาดห้อง —</option>
               <option value="small">เล็ก (small)</option>
               <option value="medium">กลาง (medium)</option>
               <option value="large">ใหญ่ (large)</option>
             </select>
           </div>
 
+          {/* ขั้นที่ 2: เลือกห้อง — ถูกล็อก (disabled) จนกว่าจะเลือกขนาดก่อน */}
           <div className="form-field">
             <label htmlFor="room">ห้องประชุม <span className="req">*</span></label>
             <select
               id="room"
               value={roomId}
               onChange={(e) => setRoomId(e.target.value)}
+              disabled={!roomType}
               required
             >
-              <option value="">— เลือกห้อง —</option>
-              {/* กรองตามขนาดที่เลือก ('' = แสดงทุกห้อง) */}
+              <option value="">
+                {roomType ? '— เลือกห้อง —' : '— เลือกขนาดห้องก่อน —'}
+              </option>
               {rooms
-                .filter((room) => !roomType || room.type === roomType)
+                .filter((room) => room.type === roomType)
                 .map((room) => (
                   <option key={room.id} value={room.id}>
                     {room.name} ({room.type})
