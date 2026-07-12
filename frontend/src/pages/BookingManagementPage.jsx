@@ -8,6 +8,20 @@ import { getBookings, createBooking, cancelBooking } from '../api/bookingApi';
 import { getRooms } from '../api/roomApi';
 import { getUsers } from '../api/userApi';
 
+// สถานะการจองเทียบกับเวลาปัจจุบัน (logic ชุดเดียวกับหน้า My Bookings)
+function getStatus(booking) {
+  const now = new Date();
+  if (new Date(booking.end_time) <= now) return 'past';
+  if (new Date(booking.start_time) <= now) return 'active';
+  return 'upcoming';
+}
+
+const STATUS_LABELS = {
+  past: 'เสร็จสิ้น',
+  active: 'กำลังใช้งาน',
+  upcoming: 'กำลังมาถึง',
+};
+
 function BookingManagementPage() {
   const [bookings, setBookings] = useState([]);
   const [rooms, setRooms] = useState([]);
@@ -207,29 +221,36 @@ function BookingManagementPage() {
             <th>หัวข้อการประชุม</th>
             <th>เริ่ม</th>
             <th>สิ้นสุด</th>
+            <th style={{ width: '110px' }}>สถานะ</th>
             <th style={{ width: '80px' }}>จัดการ</th>
           </tr>
         </thead>
         <tbody>
-          {bookings.map((b) => (
-            <tr key={b.id}>
-              <td>{b.id}</td>
-              <td>{b.user?.name}</td>
-              <td>
-                <span className={`day-chip chip-${b.room?.type || 'small'}`}>
-                  {b.room?.name} ({b.room?.type})
-                </span>
-              </td>
-              <td style={{ textAlign: 'left' }}>{b.title}</td>
-              <td>{formatDateTime(b.start_time)}</td>
-              <td>{formatDateTime(b.end_time)}</td>
-              <td>
-                <button type="button" className="btn-danger" onClick={() => handleDelete(b)}>
-                  ลบ
-                </button>
-              </td>
-            </tr>
-          ))}
+          {bookings.map((b) => {
+            const status = getStatus(b);
+            return (
+              <tr key={b.id}>
+                <td>{b.id}</td>
+                <td>{b.user?.name}</td>
+                <td>
+                  <span className={`day-chip chip-${b.room?.type || 'small'}`}>
+                    {b.room?.name} ({b.room?.type})
+                  </span>
+                </td>
+                <td style={{ textAlign: 'left' }}>{b.title}</td>
+                <td>{formatDateTime(b.start_time)}</td>
+                <td>{formatDateTime(b.end_time)}</td>
+                <td>
+                  <strong className={`st-${status}`}>{STATUS_LABELS[status]}</strong>
+                </td>
+                <td>
+                  <button type="button" className="btn-danger" onClick={() => handleDelete(b)}>
+                    ลบ
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
 
