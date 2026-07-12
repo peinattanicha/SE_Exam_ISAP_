@@ -37,6 +37,9 @@ type createBookingRequest struct {
 	Title     string    `json:"title" binding:"required"`
 	StartTime time.Time `json:"start_time" binding:"required"`
 	EndTime   time.Time `json:"end_time" binding:"required"`
+	// optional: admin ใช้ระบุว่าจองแทนผู้ใช้คนไหน (Global Booking Management)
+	// ผู้ใช้ทั่วไปส่งมาก็ไม่มีผล — เช็ค role ก่อนใช้เสมอ
+	UserID uint `json:"user_id"`
 }
 
 // ListBookings — GET /api/bookings
@@ -106,9 +109,16 @@ func (h *BookingHandler) CreateBooking(c *gin.Context) {
 		return
 	}
 
+	// ผู้จองปกติ = คนที่ login อยู่ (อ่านจาก JWT ไม่เชื่อค่าจาก client)
+	// ยกเว้น: admin ระบุ user_id มา → จองในนามผู้ใช้คนนั้นแทน (Global Booking Management)
+	bookerID := c.GetUint(middleware.ContextUserIDKey)
+	if req.UserID != 0 && c.GetString(middleware.ContextRoleKey) == models.RoleAdminUser {
+		bookerID = req.UserID
+	}
+
 	booking := models.Booking{
 		RoomID:    req.RoomID,
-		UserID:    c.GetUint(middleware.ContextUserIDKey), // ผู้จอง = คนที่ login อยู่ (จาก JWT)
+		UserID:    bookerID,
 		Title:     req.Title,
 		StartTime: req.StartTime,
 		EndTime:   req.EndTime,

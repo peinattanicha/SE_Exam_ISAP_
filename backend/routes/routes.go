@@ -30,6 +30,7 @@ func Setup(db *gorm.DB, jwtSecret string) *gin.Engine {
 	authHandler := handlers.NewAuthHandler(userRepo, jwtSecret)
 	roomHandler := handlers.NewRoomHandler(roomRepo, bookingRepo)
 	bookingHandler := handlers.NewBookingHandler(bookingRepo, roomRepo)
+	userHandler := handlers.NewUserHandler(userRepo)
 
 	api := router.Group("/api")
 
@@ -60,6 +61,8 @@ func Setup(db *gorm.DB, jwtSecret string) *gin.Engine {
 			admin.POST("/rooms", roomHandler.CreateRoom)
 			admin.PUT("/rooms/:id", roomHandler.UpdateRoom)
 			admin.DELETE("/rooms/:id", roomHandler.DeleteRoom)
+			// รายชื่อผู้ใช้ทั้งหมด — ใช้ตอน admin จองแทนผู้ใช้คนอื่น
+			admin.GET("/users", userHandler.ListUsers)
 		}
 	}
 

@@ -17,12 +17,14 @@ export async function getMyBookings() {
 // สร้างการจองใหม่ — POST /api/bookings
 // startTime/endTime ต้องเป็น ISO string เช่น new Date(...).toISOString()
 // ถ้าเวลาทับซ้อนกับการจองเดิม backend จะตอบ 409 พร้อม error message
-export async function createBooking(roomId, title, startTime, endTime) {
+// userId (optional): admin ใช้ระบุว่าจองแทนผู้ใช้คนไหน — คนทั่วไปไม่ต้องส่ง
+export async function createBooking(roomId, title, startTime, endTime, userId) {
   const response = await client.post('/bookings', {
     room_id: roomId,
     title,
     start_time: startTime,
     end_time: endTime,
+    ...(userId ? { user_id: Number(userId) } : {}), // แนบ user_id เฉพาะตอนมีค่า
   });
   return response.data;
 }

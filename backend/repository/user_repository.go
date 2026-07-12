@@ -42,3 +42,11 @@ func (r *UserRepository) FindByID(id uint) (*models.User, error) {
 	}
 	return &user, nil
 }
+
+// FindAll คืนผู้ใช้ทุกคน — ใช้ในหน้า admin ตอนเลือกว่าจะจองแทนใคร
+// (PasswordHash ไม่หลุดออกไปเพราะ struct ติด json:"-" ไว้แล้ว)
+func (r *UserRepository) FindAll() ([]models.User, error) {
+	var users []models.User
+	err := r.db.Order("name").Find(&users).Error
+	return users, err
+}

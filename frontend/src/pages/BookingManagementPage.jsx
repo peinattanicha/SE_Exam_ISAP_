@@ -1,24 +1,74 @@
 // BookingManagementPage.jsx — Global Booking Management (admin เท่านั้น)
-// admin เห็นการจองของผู้ใช้ทุกคนในระบบ และลบ/ยกเลิกได้ทุกรายการ
-// ใช้ API เดิมทั้งหมด: getBookings() ดึงทุกรายการ / cancelBooking(id) —
-// backend เช็ค role จาก token เองว่าเป็น admin จึงลบของคนอื่นได้ (ดู DeleteBooking ใน booking_handler.go)
+// ความสามารถตามโจทย์:
+//   1. เพิ่มการจอง "แทนผู้ใช้คนไหนก็ได้" — ฟอร์มด้านบน เลือกผู้จองจาก dropdown
+//   2. ลบ/ยกเลิกการจองของผู้ใช้ทุกคน — ปุ่มลบท้ายแถว
+// ทั้งสองอย่าง backend เช็ค role admin จาก token ซ้ำอีกชั้นเสมอ
 import { useEffect, useState } from 'react';
-import { getBookings, cancelBooking } from '../api/bookingApi';
+import { getBookings, createBooking, cancelBooking } from '../api/bookingApi';
+import { getRooms } from '../api/roomApi';
+import { getUsers } from '../api/userApi';
 
 function BookingManagementPage() {
   const [bookings, setBookings] = useState([]);
+  const [rooms, setRooms] = useState([]);
+  const [users, setUsers] = useState([]);
+  // ฟอร์มจองแทนผู้ใช้
+  const [userId, setUserId] = useState('');
+  const [roomType, setRoomType] = useState(''); // ขนาดห้องที่เลือก — '' = ทุกขนาด
+  const [roomId, setRoomId] = useState('');
+  const [title, setTitle] = useState('');
+  const [date, setDate] = useState('');
+  const [startTime, setStartTime] = useState('');
+  const [endTime, setEndTime] = useState('');
+  const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(false);
 
   function loadBookings() {
     getBookings().then(setBookings).catch(console.error);
   }
 
+  // โหลดข้อมูลประกอบฟอร์มครั้งเดียว: รายการจอง + ห้อง + ผู้ใช้ทุกคน
   useEffect(() => {
     loadBookings();
+    getRooms().then(setRooms).catch(console.error);
+    getUsers().then(setUsers).catch(console.error);
   }, []);
+
+  // จองแทนผู้ใช้: ส่ง user_id เพิ่มไปกับ createBooking — backend เช็คว่าเราเป็น admin
+  async function handleCreate(e) {
+    e.preventDefault();
+    setError('');
+    setMessage('');
+
+    const start = new Date(`${date}T${startTime}`);
+    const end = new Date(`${date}T${endTime}`);
+    if (start >= end) {
+      setError('เวลาเริ่มต้องมาก่อนเวลาสิ้นสุด');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await createBooking(Number(roomId), title, start.toISOString(), end.toISOString(), userId);
+      const bookedFor = users.find((u) => u.id === Number(userId));
+      setMessage(`จองแทน "${bookedFor?.name}" สำเร็จ`);
+      setTitle('');
+      setStartTime('');
+      setEndTime('');
+      loadBookings();
+    } catch (err) {
+      // เคสสำคัญ: 409 = เวลาทับซ้อน — กติกาเดียวกับการจองปกติ admin ก็จองชนไม่ได้
+      setError(err.response?.data?.error || 'จองไม่สำเร็จ');
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function handleDelete(booking) {
     if (!window.confirm(`ยืนยันลบการจอง "${booking.title}" ของ ${booking.user?.name}?`)) return;
+    setError('');
+    setMessage('');
     try {
       await cancelBooking(booking.id);
       setMessage(`ลบการจอง "${booking.title}" แล้ว`);
@@ -43,8 +93,111 @@ function BookingManagementPage() {
         <h1>Global Booking Management</h1>
       </div>
 
-      {message && <p className="auth-success">{message}</p>}
+      {/* ===== ฟอร์มเพิ่มการจองแทนผู้ใช้ ===== */}
+      <form className="booking-form" onSubmit={handleCreate}>
+        <strong>เพิ่มการจองแทนผู้ใช้</strong>
+        <div className="booking-grid">
+          <div className="form-field">
+            <label htmlFor="gbUser">จองในนามของ <span className="req">*</span></label>
+            <select id="gbUser" value={userId} onChange={(e) => setUserId(e.target.value)} required>
+              <option value="">— เลือกผู้ใช้ —</option>
+              {users.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name} ({u.email})
+                </option>
+              ))}
+            </select>
+          </div>
 
+          {/* เลือกขนาดห้องก่อน → dropdown ห้องด้านล่างกรองเฉพาะขนาดนั้น (เหมือนหน้า Room Booking) */}
+          <div className="form-field">
+            <label htmlFor="gbType">ขนาดห้อง</label>
+            <select
+              id="gbType"
+              value={roomType}
+              onChange={(e) => {
+                setRoomType(e.target.value);
+                setRoomId(''); // เปลี่ยนขนาดแล้วล้างห้องที่เคยเลือก กันเลือกห้องผิดขนาดค้างไว้
+              }}
+            >
+              <option value="">ทุกขนาด</option>
+              <option value="small">เล็ก (small)</option>
+              <option value="medium">กลาง (medium)</option>
+              <option value="large">ใหญ่ (large)</option>
+            </select>
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="gbRoom">ห้องประชุม <span className="req">*</span></label>
+            <select id="gbRoom" value={roomId} onChange={(e) => setRoomId(e.target.value)} required>
+              <option value="">— เลือกห้อง —</option>
+              {rooms
+                .filter((room) => !roomType || room.type === roomType)
+                .map((room) => (
+                  <option key={room.id} value={room.id}>
+                    {room.name} ({room.type})
+                  </option>
+                ))}
+            </select>
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="gbTitle">หัวข้อการประชุม <span className="req">*</span></label>
+            <input
+              id="gbTitle"
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="gbDate">วันที่ <span className="req">*</span></label>
+            <input
+              id="gbDate"
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="time-pair">
+            <div className="form-field">
+              <label htmlFor="gbStart">เวลาเริ่ม <span className="req">*</span></label>
+              <input
+                id="gbStart"
+                type="time"
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
+                required
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="gbEnd">เวลาสิ้นสุด <span className="req">*</span></label>
+              <input
+                id="gbEnd"
+                type="time"
+                value={endTime}
+                onChange={(e) => setEndTime(e.target.value)}
+                required
+              />
+            </div>
+          </div>
+        </div>
+
+        {error && <p className="auth-error">{error}</p>}
+        {message && <p className="auth-success">{message}</p>}
+
+        <div className="booking-actions">
+          <button type="submit" className="auth-submit room-submit" disabled={loading}>
+            {loading ? 'กำลังจอง...' : '+ เพิ่มการจอง'}
+          </button>
+        </div>
+      </form>
+
+      {/* ===== ตารางการจองทุกคนในระบบ ===== */}
       <table className="calendar-table">
         <thead>
           <tr>
