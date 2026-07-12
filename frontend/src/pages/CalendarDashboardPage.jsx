@@ -37,6 +37,12 @@ function buildMonthGrid(year, month) {
 
 const WEEKDAYS = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
 
+// ชื่อเดือนสำหรับ dropdown (index ตรงกับค่า month ของ JavaScript: 0 = มกราคม)
+const THAI_MONTHS = [
+  'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+  'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม',
+];
+
 function CalendarDashboardPage() {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
@@ -90,10 +96,8 @@ function CalendarDashboardPage() {
     return new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
   }
 
-  const monthLabel = new Date(year, month, 1).toLocaleDateString('th-TH', {
-    month: 'long',
-    year: 'numeric',
-  });
+  // ตัวเลือกปีใน dropdown: ย้อนหลัง 1 ปี ถึงล่วงหน้า 3 ปี จากปีปัจจุบัน
+  const yearOptions = Array.from({ length: 5 }, (_, i) => now.getFullYear() - 1 + i);
 
   const selectedBookings = selectedDay ? bookingsOn(selectedDay) : [];
 
@@ -137,7 +141,31 @@ function CalendarDashboardPage() {
             >
               Today
             </button>
-            <span className="month-label">{monthLabel}</span>
+            {/* กระโดดไปเดือน/ปีไหนก็ได้ทันที ไม่ต้องกดเลื่อนทีละเดือน */}
+            <select
+              className="month-select"
+              value={month}
+              onChange={(e) => {
+                setMonth(Number(e.target.value));
+                setSelectedDay(null);
+              }}
+            >
+              {THAI_MONTHS.map((name, i) => (
+                <option key={name} value={i}>{name}</option>
+              ))}
+            </select>
+            <select
+              className="month-select"
+              value={year}
+              onChange={(e) => {
+                setYear(Number(e.target.value));
+                setSelectedDay(null);
+              }}
+            >
+              {yearOptions.map((y) => (
+                <option key={y} value={y}>{y + 543}</option> // แสดงเป็น พ.ศ.
+              ))}
+            </select>
             {/* คำอธิบายสีป้าย = ขนาดห้อง */}
             <span className="legend">
               <i className="chip-small" /> เล็ก (1 - 5 คน)

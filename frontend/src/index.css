@@ -355,9 +355,18 @@ a {
   font-size: 12px;
 }
 
-.month-label {
-  font-size: 15px;
-  font-weight: 700;
+/* dropdown เลือกเดือน/ปี ในหัวปฏิทิน */
+.month-select {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border: 1px solid #cfd4da;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.month-select:first-of-type {
   margin-left: 10px;
 }
 
