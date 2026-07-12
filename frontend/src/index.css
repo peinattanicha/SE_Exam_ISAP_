@@ -311,6 +311,45 @@ a {
   background: #ef4444;
 }
 
+/* การ์ดสรุปจำนวนห้อง: ทั้งหมด / ว่าง / ไม่ว่าง */
+.status-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #fff;
+  border: 1px solid #e2e5e9;
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.status-summary strong {
+  font-size: 16px;
+  color: #1f2328;
+  margin-left: 2px;
+}
+
+.status-summary .sum-open strong {
+  color: #1a7f37;
+}
+
+.status-summary .sum-busy strong {
+  color: #b3261e;
+}
+
+/* ข้อความตอนทุกห้องว่าง */
+.status-all-free {
+  font-size: 13px;
+  color: #1a7f37;
+  align-self: center;
+}
+
+/* ปุ่มขยาย/ย่อ รายชื่อห้อง */
+.status-toggle {
+  align-self: center;
+}
+
 /* ===== ปฏิทินรายเดือน + กล่องรายละเอียดวัน ===== */
 
 /* โครง: ปฏิทินซ้าย (กินที่เหลือ) + กล่องรายละเอียด 280px ขวา */

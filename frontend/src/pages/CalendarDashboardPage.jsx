@@ -50,6 +50,8 @@ function CalendarDashboardPage() {
   const [bookings, setBookings] = useState([]);
   const [statuses, setStatuses] = useState([]);
   const [selectedDay, setSelectedDay] = useState(null); // วันที่ถูกคลิก — null = ยังไม่คลิก
+  // แถบสถานะห้อง: ค่าเริ่มต้นโชว์เฉพาะห้องที่ไม่ว่าง (กันรกเมื่อห้องเยอะ)
+  const [showAllRooms, setShowAllRooms] = useState(false);
 
   const grid = buildMonthGrid(year, month);
   const today = toDateStr(new Date());
@@ -108,9 +110,19 @@ function CalendarDashboardPage() {
         <Link to="/booking" className="book-room-btn">+ Book a Room</Link>
       </div>
 
-      {/* แถบสถานะห้องปัจจุบัน */}
+      {/* แถบสถานะห้องปัจจุบัน — ออกแบบรองรับกรณีห้องเยอะ:
+          สรุปตัวเลขรวม + โชว์เฉพาะห้องที่ "ไม่ว่าง" เป็นค่าเริ่มต้น
+          อยากเห็นครบทุกห้องค่อยกดปุ่มขยาย */}
       <div className="status-strip">
-        {statuses.map((s) => (
+        {/* การ์ดสรุป: ทั้งหมด / ว่าง / ไม่ว่าง */}
+        <div className="status-summary">
+          <span>ทั้งหมด <strong>{statuses.length}</strong></span>
+          <span className="sum-open">ว่าง <strong>{statuses.filter((s) => !s.is_occupied).length}</strong></span>
+          <span className="sum-busy">ไม่ว่าง <strong>{statuses.filter((s) => s.is_occupied).length}</strong></span>
+        </div>
+
+        {/* การ์ดรายห้อง: ปกติโชว์เฉพาะห้องที่กำลังใช้งาน / กดขยายเห็นหมด */}
+        {(showAllRooms ? statuses : statuses.filter((s) => s.is_occupied)).map((s) => (
           <div key={s.room.id} className={`status-card ${s.is_occupied ? 'busy' : 'open'}`}>
             <span className="status-dot" />
             <div>
@@ -121,6 +133,21 @@ function CalendarDashboardPage() {
             </div>
           </div>
         ))}
+
+        {/* ทุกห้องว่าง + ยังไม่ขยาย → บอกสั้นๆ แทนที่จะโชว์การ์ดว่างเป็นสิบใบ */}
+        {!showAllRooms && statuses.every((s) => !s.is_occupied) && statuses.length > 0 && (
+          <span className="status-all-free">ทุกห้องว่างขณะนี้</span>
+        )}
+
+        {statuses.length > 0 && (
+          <button
+            type="button"
+            className="btn-plain status-toggle"
+            onClick={() => setShowAllRooms(!showAllRooms)}
+          >
+            {showAllRooms ? 'ย่อ' : `ดูทุกห้อง (${statuses.length})`}
+          </button>
+        )}
       </div>
 
       <div className="month-layout">
