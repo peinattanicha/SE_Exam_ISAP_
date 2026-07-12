@@ -432,14 +432,20 @@ a {
   font-weight: 600;
 }
 
-/* ป้ายการจองในช่องวัน — สีตามขนาดห้อง */
+/* ป้ายสีตามขนาดห้อง — ขนาดตัวอักษรเท่ากับข้อความปกติในตาราง (13px) */
 .day-chip {
-  font-size: 10px;
+  font-size: 13px;
   border-radius: 6px;
-  padding: 1px 5px;
+  padding: 2px 8px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* ยกเว้นในช่องวันของปฏิทิน — พื้นที่แคบ ใช้ตัวเล็กเหมือนเดิม */
+.day-cell .day-chip {
+  font-size: 10px;
+  padding: 1px 5px;
 }
 
 .chip-small {
