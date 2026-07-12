@@ -3,8 +3,7 @@
 // โครงหน้า: ฟอร์มด้านบน = เพิ่มห้องใหม่ / ปุ่ม "แก้ไข" ในตาราง = เปิด popup (modal) แก้ไขห้องนั้น
 import { useEffect, useState } from 'react';
 import { getRooms, createRoom, updateRoom, deleteRoom } from '../api/roomApi';
-
-const TYPE_LABELS = { small: 'เล็ก', medium: 'กลาง', large: 'ใหญ่' };
+import { roomTypeLabel } from '../utils/roomTypes';
 
 function RoomManagementPage() {
   const [rooms, setRooms] = useState([]);
@@ -103,9 +102,9 @@ function RoomManagementPage() {
             required
           />
           <select value={type} onChange={(e) => setType(e.target.value)}>
-            <option value="small">เล็ก (small)</option>
-            <option value="medium">กลาง (medium)</option>
-            <option value="large">ใหญ่ (large)</option>
+            <option value="small">เล็ก (1 - 5 คน)</option>
+            <option value="medium">กลาง (6 - 10 คน)</option>
+            <option value="large">ใหญ่ (11 - 20 คน)</option>
           </select>
           <button type="submit" className="auth-submit room-submit" disabled={loading}>
             {loading ? 'กำลังบันทึก...' : '+ เพิ่มห้อง'}
@@ -132,7 +131,7 @@ function RoomManagementPage() {
               <td style={{ textAlign: 'left' }}>{room.name}</td>
               <td>
                 <span className={`day-chip chip-${room.type}`}>
-                  {TYPE_LABELS[room.type] || room.type} ({room.type})
+                  {roomTypeLabel(room.type)}
                 </span>
               </td>
               <td>
@@ -188,9 +187,9 @@ function RoomManagementPage() {
                   onChange={(e) => setEditType(e.target.value)}
                   style={{ width: '100%', padding: '10px 12px', fontSize: '14px', borderRadius: '8px', border: '1px solid #cfd4da', background: '#fff' }}
                 >
-                  <option value="small">เล็ก (small)</option>
-                  <option value="medium">กลาง (medium)</option>
-                  <option value="large">ใหญ่ (large)</option>
+                  <option value="small">เล็ก (1 - 5 คน)</option>
+                  <option value="medium">กลาง (6 - 10 คน)</option>
+                  <option value="large">ใหญ่ (11 - 20 คน)</option>
                 </select>
               </div>
 

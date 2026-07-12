@@ -4,8 +4,7 @@
 // ข้อมูลจาก GET /api/bookings?mine=true (backend กรองจาก JWT ว่าเป็นของใคร)
 import { useEffect, useState } from 'react';
 import { getMyBookings, cancelBooking } from '../api/bookingApi';
-
-const TYPE_LABELS = { small: 'เล็ก', medium: 'กลาง', large: 'ใหญ่' };
+import { roomTypeLabel } from '../utils/roomTypes';
 
 // คืนสถานะของ booking เทียบกับเวลาปัจจุบัน: past / active / upcoming
 function getStatus(booking) {
@@ -99,7 +98,7 @@ function MyBookingsPage() {
                 </td>
                 <td>
                   <span className={`day-chip chip-${b.room?.type || 'small'}`}>
-                    {b.room?.name} ({TYPE_LABELS[b.room?.type] || b.room?.type})
+                    {b.room?.name} — {roomTypeLabel(b.room?.type)}
                   </span>
                 </td>
                 <td style={{ textAlign: 'left' }}>{b.title}</td>

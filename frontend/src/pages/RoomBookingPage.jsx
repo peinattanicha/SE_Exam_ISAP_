@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getRooms } from '../api/roomApi';
 import { createBooking } from '../api/bookingApi';
+import { roomTypeLabel } from '../utils/roomTypes';
 
 function RoomBookingPage() {
   // อ่านวันที่จาก URL เช่น /booking?date=2026-07-11
@@ -79,9 +80,9 @@ function RoomBookingPage() {
               required
             >
               <option value="">— เลือกขนาดห้อง —</option>
-              <option value="small">เล็ก (small)</option>
-              <option value="medium">กลาง (medium)</option>
-              <option value="large">ใหญ่ (large)</option>
+              <option value="small">เล็ก (1 - 5 คน)</option>
+              <option value="medium">กลาง (6 - 10 คน)</option>
+              <option value="large">ใหญ่ (11 - 20 คน)</option>
             </select>
           </div>
 
@@ -102,7 +103,7 @@ function RoomBookingPage() {
                 .filter((room) => room.type === roomType)
                 .map((room) => (
                   <option key={room.id} value={room.id}>
-                    {room.name} ({room.type})
+                    {room.name} — {roomTypeLabel(room.type)}
                   </option>
                 ))}
             </select>

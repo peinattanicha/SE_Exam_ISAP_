@@ -3,11 +3,10 @@
 // ข้อมูลจาก GET /api/rooms/status และ refresh อัตโนมัติทุก 30 วินาที (polling)
 import { useEffect, useState } from 'react';
 import { getRoomStatus } from '../api/roomApi';
+import { roomTypeLabel } from '../utils/roomTypes';
 
 // ช่วงเวลา refresh อัตโนมัติ (มิลลิวินาที)
 const REFRESH_INTERVAL_MS = 30000;
-
-const TYPE_LABELS = { small: 'เล็ก', medium: 'กลาง', large: 'ใหญ่' };
 
 function RoomStatusDashboardPage() {
   const [statuses, setStatuses] = useState([]);
@@ -49,7 +48,7 @@ function RoomStatusDashboardPage() {
               <td style={{ textAlign: 'left' }}>{s.room.name}</td>
               <td>
                 <span className={`day-chip chip-${s.room.type}`}>
-                  {TYPE_LABELS[s.room.type] || s.room.type} ({s.room.type})
+                  {roomTypeLabel(s.room.type)}
                 </span>
               </td>
               <td>

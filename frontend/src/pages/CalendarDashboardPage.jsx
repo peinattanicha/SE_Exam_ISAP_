@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getRoomStatus } from '../api/roomApi';
 import { getBookings } from '../api/bookingApi';
+import { roomTypeLabel } from '../utils/roomTypes';
 
 // แปลง Date -> "2026-07-10" (ใช้เทียบวันกันทั้งไฟล์)
 // สำคัญ: ห้ามใช้ toISOString() เพราะมันแปลงเป็นเวลา UTC ก่อน
@@ -111,7 +112,7 @@ function CalendarDashboardPage() {
             <div>
               <strong>{s.room.name}</strong>
               <small>
-                {s.room.type} — {s.is_occupied ? `ไม่ว่าง: ${s.current_booking?.title}` : 'ว่าง'}
+                {roomTypeLabel(s.room.type)} — {s.is_occupied ? `ไม่ว่าง: ${s.current_booking?.title}` : 'ว่าง'}
               </small>
             </div>
           </div>
@@ -139,9 +140,9 @@ function CalendarDashboardPage() {
             <span className="month-label">{monthLabel}</span>
             {/* คำอธิบายสีป้าย = ขนาดห้อง */}
             <span className="legend">
-              <i className="chip-small" /> small
-              <i className="chip-medium" /> medium
-              <i className="chip-large" /> large
+              <i className="chip-small" /> เล็ก (1 - 5 คน)
+              <i className="chip-medium" /> กลาง (6 - 10 คน)
+              <i className="chip-large" /> ใหญ่ (11 - 20 คน)
             </span>
           </div>
 
@@ -206,7 +207,7 @@ function CalendarDashboardPage() {
                 </span>
                 <strong>{b.title}</strong>
                 <small>
-                  {b.room?.name} ({b.room?.type}) — {b.user?.name}
+                  {b.room?.name} — {roomTypeLabel(b.room?.type)} — {b.user?.name}
                 </small>
               </div>
             ))}
