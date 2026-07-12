@@ -2,6 +2,7 @@
 // แถวเขียวอ่อน = ห้องว่าง / แถวเทาเข้ม = กำลังใช้งาน (พร้อมบอกว่าใครใช้ ถึงกี่โมง)
 // ข้อมูลจาก GET /api/rooms/status และ refresh อัตโนมัติทุก 30 วินาที (polling)
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { getRoomStatus } from '../api/roomApi';
 import { roomTypeLabel } from '../utils/roomTypes';
 
@@ -10,6 +11,7 @@ const REFRESH_INTERVAL_MS = 30000;
 
 function RoomStatusDashboardPage() {
   const [statuses, setStatuses] = useState([]);
+  const [now, setNow] = useState(new Date()); // นาฬิกาปัจจุบัน เดินทุกวินาที
 
   useEffect(() => {
     function loadStatus() {
@@ -20,6 +22,17 @@ function RoomStatusDashboardPage() {
     return () => clearInterval(timer); // หยุด polling เมื่อออกจากหน้า
   }, []);
 
+  // นาฬิกาบนการ์ด Current Time — อัปเดตทุก 1 วินาที
+  useEffect(() => {
+    const clock = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(clock);
+  }, []);
+
+  // ตัวเลขสรุปบน dashboard — คำนวณสดจากข้อมูลสถานะที่มีอยู่แล้ว
+  const totalRooms = statuses.length;
+  const occupiedRooms = statuses.filter((s) => s.is_occupied).length;
+  const availableRooms = totalRooms - occupiedRooms;
+
   function formatTime(iso) {
     return new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
   }
@@ -28,6 +41,30 @@ function RoomStatusDashboardPage() {
     <main className="calendar-page">
       <div className="calendar-header">
         <h1>Real-time Room Status</h1>
+      </div>
+
+      {/* ===== Dashboard สรุปภาพรวม: เวลา / จำนวนห้อง / ว่าง / ไม่ว่าง ===== */}
+      <div className="stat-strip">
+        <div className="stat-card">
+          <span className="stat-label">Current Time :</span>
+          <div className="stat-clock">
+            <small>{now.toLocaleDateString('th-TH')}</small>
+            <strong>{now.toLocaleTimeString('th-TH')}</strong>
+          </div>
+        </div>
+        <div className="stat-card">
+          <span className="stat-label">Total Room</span>
+          <strong className="stat-number">{totalRooms}</strong>
+        </div>
+        <div className="stat-card">
+          <span className="stat-label">Available</span>
+          <strong className="stat-number stat-green">{availableRooms}</strong>
+        </div>
+        <div className="stat-card">
+          <span className="stat-label">Occupied</span>
+          <strong className="stat-number stat-red">{occupiedRooms}</strong>
+        </div>
+        <Link to="/booking" className="book-room-btn stat-book-btn">+ Book a Room</Link>
       </div>
 
       <table className="calendar-table status-table">
