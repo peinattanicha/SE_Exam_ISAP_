@@ -104,7 +104,7 @@ function CalendarDashboardPage() {
   return (
     <main className="calendar-page">
       <div className="calendar-header">
-        <h1>Calendar</h1>
+        <h1>Calendar Dashboard</h1>
         <Link to="/booking" className="book-room-btn">+ Book a Room</Link>
       </div>
 
