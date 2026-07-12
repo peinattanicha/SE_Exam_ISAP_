@@ -11,3 +11,14 @@ export const ROOM_TYPE_LABELS = {
 export function roomTypeLabel(type) {
   return ROOM_TYPE_LABELS[type] || type;
 }
+
+// ป้ายแบบสั้น (ไม่มีจำนวนคน) — ใช้ในป้ายสีตามตาราง ที่พื้นที่จำกัด
+export const ROOM_TYPE_SHORT = {
+  small: 'เล็ก',
+  medium: 'กลาง',
+  large: 'ใหญ่',
+};
+
+export function roomTypeShort(type) {
+  return ROOM_TYPE_SHORT[type] || type;
+}

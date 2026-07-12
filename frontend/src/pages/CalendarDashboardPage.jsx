@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getRoomStatus } from '../api/roomApi';
 import { getBookings } from '../api/bookingApi';
-import { roomTypeLabel } from '../utils/roomTypes';
+import { roomTypeLabel, roomTypeShort } from '../utils/roomTypes';
 
 // แปลง Date -> "2026-07-10" (ใช้เทียบวันกันทั้งไฟล์)
 // สำคัญ: ห้ามใช้ toISOString() เพราะมันแปลงเป็นเวลา UTC ก่อน
@@ -233,10 +233,15 @@ function CalendarDashboardPage() {
                 <span className={`detail-time chip-${b.room?.type || 'small'}`}>
                   {formatTime(b.start_time)} - {formatTime(b.end_time)}
                 </span>
+                {/* บรรทัด 1: ชื่อการประชุม / บรรทัด 2: ผู้จอง / บรรทัด 3: ห้อง + ป้ายขนาด */}
                 <strong>{b.title}</strong>
-                <small>
-                  {b.room?.name} — {roomTypeLabel(b.room?.type)} — {b.user?.name}
-                </small>
+                <small>{b.user?.name}</small>
+                <span className="detail-room">
+                  {b.room?.name}{' '}
+                  <span className={`day-chip chip-${b.room?.type || 'small'}`}>
+                    {roomTypeShort(b.room?.type)}
+                  </span>
+                </span>
               </div>
             ))}
 
