@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getRoomStatus } from '../api/roomApi';
 import { getBookings } from '../api/bookingApi';
-import { roomTypeShort } from '../utils/roomTypes';
+import { roomTypeLabel, roomTypeShort } from '../utils/roomTypes';
 
 // แปลง Date -> "2026-07-10" (ใช้เทียบวันกันทั้งไฟล์)
 // สำคัญ: ห้ามใช้ toISOString() เพราะมันแปลงเป็นเวลา UTC ก่อน
@@ -36,6 +36,12 @@ function buildMonthGrid(year, month) {
 }
 
 const WEEKDAYS = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+
+// ชื่อเดือนสำหรับ dropdown (index ตรงกับค่า month ของ JavaScript: 0 = มกราคม)
+const THAI_MONTHS = [
+  'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+  'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม',
+];
 
 function CalendarDashboardPage() {
   const now = new Date();
@@ -90,17 +96,15 @@ function CalendarDashboardPage() {
     return new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
   }
 
-  const monthLabel = new Date(year, month, 1).toLocaleDateString('th-TH', {
-    month: 'long',
-    year: 'numeric',
-  });
+  // ตัวเลือกปีใน dropdown: ย้อนหลัง 1 ปี ถึงล่วงหน้า 3 ปี จากปีปัจจุบัน
+  const yearOptions = Array.from({ length: 5 }, (_, i) => now.getFullYear() - 1 + i);
 
   const selectedBookings = selectedDay ? bookingsOn(selectedDay) : [];
 
   return (
     <main className="calendar-page">
       <div className="calendar-header">
-        <h1>Calendar</h1>
+        <h1>Calendar Dashboard</h1>
         <Link to="/booking" className="book-room-btn">+ Book a Room</Link>
       </div>
 
@@ -137,7 +141,31 @@ function CalendarDashboardPage() {
             >
               Today
             </button>
-            <span className="month-label">{monthLabel}</span>
+            {/* กระโดดไปเดือน/ปีไหนก็ได้ทันที ไม่ต้องกดเลื่อนทีละเดือน */}
+            <select
+              className="month-select"
+              value={month}
+              onChange={(e) => {
+                setMonth(Number(e.target.value));
+                setSelectedDay(null);
+              }}
+            >
+              {THAI_MONTHS.map((name, i) => (
+                <option key={name} value={i}>{name}</option>
+              ))}
+            </select>
+            <select
+              className="month-select"
+              value={year}
+              onChange={(e) => {
+                setYear(Number(e.target.value));
+                setSelectedDay(null);
+              }}
+            >
+              {yearOptions.map((y) => (
+                <option key={y} value={y}>{y + 543}</option> // แสดงเป็น พ.ศ.
+              ))}
+            </select>
             {/* คำอธิบายสีป้าย = ขนาดห้อง */}
             <span className="legend">
               <i className="chip-small" /> เล็ก (1 - 5 คน)
@@ -205,10 +233,15 @@ function CalendarDashboardPage() {
                 <span className={`detail-time chip-${b.room?.type || 'small'}`}>
                   {formatTime(b.start_time)} - {formatTime(b.end_time)}
                 </span>
+                {/* บรรทัด 1: ชื่อการประชุม / บรรทัด 2: ผู้จอง / บรรทัด 3: ห้อง + ป้ายขนาด */}
                 <strong>{b.title}</strong>
-                <small>
-                  {b.room?.name} — {roomTypeShort(b.room?.type)} — {b.user?.name}
-                </small>
+                <small>{b.user?.name}</small>
+                <span className="detail-room">
+                  {b.room?.name}{' '}
+                  <span className={`day-chip chip-${b.room?.type || 'small'}`}>
+                    {roomTypeShort(b.room?.type)}
+                  </span>
+                </span>
               </div>
             ))}
 

@@ -355,9 +355,18 @@ a {
   font-size: 12px;
 }
 
-.month-label {
-  font-size: 15px;
-  font-weight: 700;
+/* dropdown เลือกเดือน/ปี ในหัวปฏิทิน */
+.month-select {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border: 1px solid #cfd4da;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.month-select:first-of-type {
   margin-left: 10px;
 }
 
@@ -519,8 +528,19 @@ a {
 }
 
 .detail-card small {
+  display: block;
   color: #6b7280;
   font-size: 12px;
+}
+
+/* บรรทัดล่างสุดของการ์ด: ชื่อห้อง + ป้ายขนาดห้องข้างๆ */
+.detail-room {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 4px;
 }
 
 .detail-time {
