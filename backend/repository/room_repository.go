@@ -49,8 +49,9 @@ func (r *RoomRepository) Update(room *models.Room) error {
 // ใช้ transaction: ถ้าขั้นไหนพลาด ให้ยกเลิกทั้งหมด — ไม่มีสถานะครึ่งๆ กลางๆ
 func (r *RoomRepository) Delete(id uint) error {
 	return r.db.Transaction(func(tx *gorm.DB) error {
-		// 1. ลบการจองทุกรายการของห้องนี้ก่อน
-		if err := tx.Where("room_id = ?", id).Delete(&models.Booking{}).Error; err != nil {
+		// 1. ลบการจองทุกรายการของห้องนี้ก่อน — ใช้ Unscoped() ให้เป็นการลบจริง
+		// (ไม่ใช่ soft delete) เพราะห้องหายไปแล้ว เก็บประวัติไว้ก็แสดงชื่อห้องไม่ได้
+		if err := tx.Unscoped().Where("room_id = ?", id).Delete(&models.Booking{}).Error; err != nil {
 			return err
 		}
 		// 2. แล้วค่อยลบตัวห้อง

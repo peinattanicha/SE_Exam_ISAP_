@@ -9,7 +9,9 @@ import { getRooms } from '../api/roomApi';
 import { getUsers } from '../api/userApi';
 
 // สถานะการจองเทียบกับเวลาปัจจุบัน (logic ชุดเดียวกับหน้า My Bookings)
+// เพิ่มเคสพิเศษของหน้านี้: ถ้ามี deleted_at = รายการที่ถูกยกเลิกไปแล้ว (soft delete)
 function getStatus(booking) {
+  if (booking.deleted_at) return 'cancelled';
   const now = new Date();
   if (new Date(booking.end_time) <= now) return 'past';
   if (new Date(booking.start_time) <= now) return 'active';
@@ -17,6 +19,7 @@ function getStatus(booking) {
 }
 
 const STATUS_LABELS = {
+  cancelled: 'ยกเลิกแล้ว',
   past: 'เสร็จสิ้น',
   active: 'กำลังใช้งาน',
   upcoming: 'กำลังมาถึง',
@@ -39,7 +42,8 @@ function BookingManagementPage() {
   const [loading, setLoading] = useState(false);
 
   function loadBookings() {
-    getBookings().then(setBookings).catch(console.error);
+    // all: true = ขอรายการรวมที่ถูกยกเลิกแล้วด้วย (เฉพาะหน้า admin นี้)
+    getBookings({ all: true }).then(setBookings).catch(console.error);
   }
 
   // โหลดข้อมูลประกอบฟอร์มครั้งเดียว: รายการจอง + ห้อง + ผู้ใช้ทุกคน
@@ -229,7 +233,8 @@ function BookingManagementPage() {
           {bookings.map((b) => {
             const status = getStatus(b);
             return (
-              <tr key={b.id}>
+              // รายการที่ยกเลิกแล้ว → แถวสีเทา และไม่มีปุ่มลบ (เก็บไว้เป็นประวัติ)
+              <tr key={b.id} className={status === 'cancelled' ? 'row-cancelled' : ''}>
                 <td>{b.id}</td>
                 <td>{b.user?.name}</td>
                 <td>
@@ -244,9 +249,11 @@ function BookingManagementPage() {
                   <strong className={`st-${status}`}>{STATUS_LABELS[status]}</strong>
                 </td>
                 <td>
-                  <button type="button" className="btn-danger" onClick={() => handleDelete(b)}>
-                    ลบ
-                  </button>
+                  {status !== 'cancelled' && (
+                    <button type="button" className="btn-danger" onClick={() => handleDelete(b)}>
+                      ลบ
+                    </button>
+                  )}
                 </td>
               </tr>
             );

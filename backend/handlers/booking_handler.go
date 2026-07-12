@@ -49,6 +49,18 @@ type createBookingRequest struct {
 func (h *BookingHandler) ListBookings(c *gin.Context) {
 	userID := c.GetUint(middleware.ContextUserIDKey)
 
+	// ?all=true (admin เท่านั้น): รวมรายการที่ถูกยกเลิก (soft delete) ด้วย
+	// ใช้ในหน้า Global Booking Management เพื่อโชว์ประวัติการยกเลิก
+	if c.Query("all") == "true" && c.GetString(middleware.ContextRoleKey) == models.RoleAdminUser {
+		bookings, err := h.bookingRepo.FindAllIncludingCancelled()
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to fetch bookings"})
+			return
+		}
+		c.JSON(http.StatusOK, bookings)
+		return
+	}
+
 	if c.Query("mine") == "true" {
 		bookings, err := h.bookingRepo.FindByUserID(userID)
 		if err != nil {

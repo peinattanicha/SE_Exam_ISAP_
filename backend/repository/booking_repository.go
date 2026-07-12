@@ -68,9 +68,23 @@ func (r *BookingRepository) Create(booking *models.Booking) error {
 	return r.db.Create(booking).Error
 }
 
-// Delete ลบ booking ตาม id
+// Delete ลบ booking ตาม id — เป็น soft delete (เพราะ model มี gorm.DeletedAt):
+// แถวไม่หายจริง แค่ถูกประทับเวลา deleted_at แล้ว GORM ซ่อนจาก query ปกติทั้งหมด
+// ผล: ปฏิทิน/My Bookings/สถานะห้อง ไม่เห็นรายการนี้อีก และช่วงเวลานั้นว่างให้จองใหม่ได้
 func (r *BookingRepository) Delete(id uint) error {
 	return r.db.Delete(&models.Booking{}, id).Error
+}
+
+// FindAllIncludingCancelled คืน booking ทุกรายการ "รวมที่ถูกยกเลิก (soft delete) แล้ว"
+// ใช้เฉพาะหน้า Global Booking Management เพื่อให้ admin เห็นประวัติการยกเลิกด้วย
+// Unscoped() = สั่งให้ GORM เลิกซ่อนแถวที่มี deleted_at
+func (r *BookingRepository) FindAllIncludingCancelled() ([]models.Booking, error) {
+	var bookings []models.Booking
+	err := r.db.Unscoped().
+		Preload("Room").Preload("User").
+		Order("start_time").
+		Find(&bookings).Error
+	return bookings, err
 }
 
 // CountOverlapping นับจำนวน booking ในห้องเดียวกันที่เวลา "ทับซ้อน" กับช่วงที่ขอจอง

@@ -3,8 +3,9 @@ import client from './client';
 
 // ดึงการจองทั้งหมด (ใช้ทำ Calendar Dashboard)
 // options.from / options.to เป็น ISO string สำหรับกรองช่วงเวลา (optional)
-export async function getBookings({ from, to } = {}) {
-  const response = await client.get('/bookings', { params: { from, to } });
+// options.all = true (admin เท่านั้น): รวมรายการที่ถูกยกเลิกแล้วด้วย — ใช้ในหน้า Global Booking Management
+export async function getBookings({ from, to, all } = {}) {
+  const response = await client.get('/bookings', { params: { from, to, all } });
   return response.data;
 }
 

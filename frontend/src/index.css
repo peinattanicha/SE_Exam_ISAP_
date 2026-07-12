@@ -577,6 +577,16 @@ a {
   background: #dff0e4;
 }
 
+/* รายการที่ถูกยกเลิกแล้ว (Global Booking Management) = แถวเทา เก็บเป็นประวัติ */
+.calendar-table .row-cancelled {
+  background: #e5e7eb;
+  color: #6b7280;
+}
+
+.st-cancelled {
+  color: #6b7280; /* ยกเลิกแล้ว = เทา */
+}
+
 /* สีข้อความสถานะ */
 .st-past {
   color: #1a7f37; /* เสร็จสิ้น = เขียว */
