@@ -3,7 +3,7 @@
 // โครงหน้า: ฟอร์มด้านบน = เพิ่มห้องใหม่ / ปุ่ม "แก้ไข" ในตาราง = เปิด popup (modal) แก้ไขห้องนั้น
 import { useEffect, useState } from 'react';
 import { getRooms, createRoom, updateRoom, deleteRoom } from '../api/roomApi';
-import { roomTypeLabel } from '../utils/roomTypes';
+import { roomTypeShort } from '../utils/roomTypes';
 
 function RoomManagementPage() {
   const [rooms, setRooms] = useState([]);
@@ -131,7 +131,7 @@ function RoomManagementPage() {
               <td style={{ textAlign: 'left' }}>{room.name}</td>
               <td>
                 <span className={`day-chip chip-${room.type}`}>
-                  {roomTypeLabel(room.type)}
+                  {roomTypeShort(room.type)}
                 </span>
               </td>
               <td>

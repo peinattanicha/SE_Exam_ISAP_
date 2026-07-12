@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { getBookings, createBooking, cancelBooking } from '../api/bookingApi';
 import { getRooms } from '../api/roomApi';
 import { getUsers } from '../api/userApi';
-import { roomTypeLabel } from '../utils/roomTypes';
+import { roomTypeLabel, roomTypeShort } from '../utils/roomTypes';
 
 // สถานะการจองเทียบกับเวลาปัจจุบัน (logic ชุดเดียวกับหน้า My Bookings)
 // เพิ่มเคสพิเศษของหน้านี้: ถ้ามี deleted_at = รายการที่ถูกยกเลิกไปแล้ว (soft delete)
@@ -250,7 +250,7 @@ function BookingManagementPage() {
                 <td>{b.user?.name}</td>
                 <td>
                   <span className={`day-chip chip-${b.room?.type || 'small'}`}>
-                    {b.room?.name} — {roomTypeLabel(b.room?.type)}
+                    {b.room?.name} — {roomTypeShort(b.room?.type)}
                   </span>
                 </td>
                 <td style={{ textAlign: 'left' }}>{b.title}</td>

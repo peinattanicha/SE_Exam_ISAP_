@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getRoomStatus } from '../api/roomApi';
-import { roomTypeLabel } from '../utils/roomTypes';
+import { roomTypeShort } from '../utils/roomTypes';
 
 // ช่วงเวลา refresh อัตโนมัติ (มิลลิวินาที)
 const REFRESH_INTERVAL_MS = 30000;
@@ -85,7 +85,7 @@ function RoomStatusDashboardPage() {
               <td style={{ textAlign: 'left' }}>{s.room.name}</td>
               <td>
                 <span className={`day-chip chip-${s.room.type}`}>
-                  {roomTypeLabel(s.room.type)}
+                  {roomTypeShort(s.room.type)}
                 </span>
               </td>
               <td>

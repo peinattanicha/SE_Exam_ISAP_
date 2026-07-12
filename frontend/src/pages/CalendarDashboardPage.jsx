@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getRoomStatus } from '../api/roomApi';
 import { getBookings } from '../api/bookingApi';
-import { roomTypeLabel } from '../utils/roomTypes';
+import { roomTypeShort } from '../utils/roomTypes';
 
 // แปลง Date -> "2026-07-10" (ใช้เทียบวันกันทั้งไฟล์)
 // สำคัญ: ห้ามใช้ toISOString() เพราะมันแปลงเป็นเวลา UTC ก่อน
@@ -112,7 +112,7 @@ function CalendarDashboardPage() {
             <div>
               <strong>{s.room.name}</strong>
               <small>
-                {roomTypeLabel(s.room.type)} — {s.is_occupied ? `ไม่ว่าง: ${s.current_booking?.title}` : 'ว่าง'}
+                {roomTypeShort(s.room.type)} — {s.is_occupied ? `ไม่ว่าง: ${s.current_booking?.title}` : 'ว่าง'}
               </small>
             </div>
           </div>
@@ -207,7 +207,7 @@ function CalendarDashboardPage() {
                 </span>
                 <strong>{b.title}</strong>
                 <small>
-                  {b.room?.name} — {roomTypeLabel(b.room?.type)} — {b.user?.name}
+                  {b.room?.name} — {roomTypeShort(b.room?.type)} — {b.user?.name}
                 </small>
               </div>
             ))}
