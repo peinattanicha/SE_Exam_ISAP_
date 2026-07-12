@@ -249,7 +249,9 @@ function BookingManagementPage() {
                   <strong className={`st-${status}`}>{STATUS_LABELS[status]}</strong>
                 </td>
                 <td>
-                  {status !== 'cancelled' && (
+                  {/* ปุ่มลบมีเฉพาะรายการที่ยังไม่จบ (กำลังใช้งาน/กำลังมาถึง)
+                      — รายการที่เสร็จสิ้นหรือยกเลิกแล้ว เก็บเป็นประวัติ */}
+                  {status !== 'cancelled' && status !== 'past' && (
                     <button type="button" className="btn-danger" onClick={() => handleDelete(b)}>
                       ลบ
                     </button>
