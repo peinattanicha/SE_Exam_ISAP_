@@ -1,0 +1,63 @@
+# ci.yml — GitHub Actions: ตรวจสอบโค้ดอัตโนมัติทุกครั้งที่ push ขึ้น GitHub
+# ทำ 2 งานขนานกัน: compile ฝั่ง Go และ build ฝั่ง React
+# ถ้างานไหนพัง จะเห็นกากบาทแดงที่หน้า repo และในแท็บ Actions ทันที
+name: CI
+
+# ทำงานเมื่อ: push ขึ้น branch main หรือมี pull request เข้า main
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # ===== งานที่ 1: ตรวจฝั่ง backend (Go) =====
+  backend:
+    name: Build backend (Go)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      # ดึงโค้ดจาก repo ลงเครื่องของ GitHub
+      - uses: actions/checkout@v4
+
+      # ติดตั้ง Go เวอร์ชันเดียวกับที่ใช้พัฒนา
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      # ดาวน์โหลด dependencies ตาม go.mod
+      - name: Download dependencies
+        run: go mod download
+
+      # ตรวจว่าโค้ด compile ผ่านทุกไฟล์
+      - name: Build
+        run: go build ./...
+
+      # ตรวจหาโค้ดที่น่าสงสัย (static analysis เบื้องต้นของ Go)
+      - name: Vet
+        run: go vet ./...
+
+  # ===== งานที่ 2: ตรวจฝั่ง frontend (React) =====
+  frontend:
+    name: Build frontend (React)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      # ติดตั้ง Node.js
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # ติดตั้ง dependencies ตาม package.json
+      - name: Install dependencies
+        run: npm install
+
+      # build จริงด้วย Vite — จับ error ทั้ง syntax และ import พัง
+      - name: Build
+        run: npm run build
